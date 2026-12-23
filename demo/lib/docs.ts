@@ -23,6 +23,7 @@ export const COMPONENTS = [
   { name: 'GlassInput', description: 'Text and search inputs with an optional trailing accessory and clear button.', props: 'type, value, onChange, placeholder, trailing' },
   { name: 'GlassCard', description: 'A glass panel for grouping content and controls.', props: 'variant, padding, radius, children' },
   { name: 'GlassSheet', description: 'A bottom sheet with a spring entrance and drag-to-dismiss. With detents it opens at half height and expands to full screen. Pass a container element to keep it inside an app preview.', props: "open, onClose, detents: ['medium', 'large'], container, children" },
+  { name: 'GlassAlert', description: 'A small question or message in the middle of the screen, like an iPhone alert. Buttons sit side by side, or stack when their labels are long. It gives a little when pulled and springs back. The page behind it cannot be used until it closes.', props: "open, onClose, title, message, actions: { label, role?: 'cancel' | 'destructive', onSelect? }[], children, container" },
 ];
 
 /** Measured on the full demo page (99 glass elements) in Chromium. */

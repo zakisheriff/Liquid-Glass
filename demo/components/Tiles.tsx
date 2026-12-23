@@ -3,6 +3,7 @@
 import { Children, cloneElement, isValidElement, useRef, useState } from 'react';
 import {
   GlassAgentTabBar,
+  GlassAlert,
   GlassButton,
   GlassCard,
   GlassInput,
@@ -536,6 +537,52 @@ function SheetTile() {
   );
 }
 
+const ALERT_CODE = `${IMPORT(['GlassAlert', 'GlassButton'])}
+export function DeletePhoto() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <GlassButton size="lg" destructive onClick={() => setOpen(true)}>
+        Delete Photo
+      </GlassButton>
+      <GlassAlert
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Delete “Bixby Bridge”?"
+        message="It will be removed from all your devices. This can’t be undone."
+        actions={[
+          { label: 'Cancel', role: 'cancel' },
+          { label: 'Delete', role: 'destructive', onSelect: () => console.log('Deleted') },
+        ]}
+      />
+    </>
+  );
+}`;
+
+function AlertTile() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Tile title="Alert" code={ALERT_CODE}>
+      <div className="stage stage--sunset">
+        <GlassButton size="lg" destructive onClick={() => setOpen(true)}>
+          Delete Photo
+        </GlassButton>
+      </div>
+      <GlassAlert
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Delete “Bixby Bridge”?"
+        message="It will be removed from all your devices. This can’t be undone."
+        actions={[
+          { label: 'Cancel', role: 'cancel' },
+          { label: 'Delete', role: 'destructive' },
+        ]}
+      />
+    </Tile>
+  );
+}
+
 const MENU_ITEMS = [
   { label: 'View as Gallery', icon: <Grid size={18} /> },
   { label: 'Select Notes', icon: <Check size={18} /> },
@@ -638,6 +685,7 @@ export function Tiles() {
       <SearchTile />
       <MenuTile />
       <SheetTile />
+      <AlertTile />
     </section>
   );
 }

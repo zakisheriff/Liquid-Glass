@@ -69,6 +69,7 @@ Works with Next.js (the bundle is marked `"use client"`), Vite and CRA.
 | [Search and Text Field](#search-and-text-field--glassinput) | `GlassInput` | Text or search field with icon, trailing accessory and clear button. |
 | [Card](#card--glasscard) | `GlassCard` | Refracting panel, frosted or clear. |
 | [Sheet](#sheet--glasssheet) | `GlassSheet` | Bottom sheet. Drag or flick to dismiss; with detents, half height to full screen. |
+| [Alert](#alert--glassalert) | `GlassAlert` | iPhone-style alert for a short question or message, with one, two or stacked buttons. |
 
 Every example below assumes `useState` from React and the stylesheet imported once. Icons such as `<PlusIcon />` stand for any React node, like an SVG icon component. `intensity` (1–10) scales refraction strength on every component.
 
@@ -591,6 +592,69 @@ const [frame, setFrame] = useState<HTMLDivElement | null>(null);
 | `container` | `HTMLElement \| null` | `viewport` | Positioned element to keep the sheet inside. |
 | `tint` | `string` |  | CSS colour washed over the glass. |
 | `aria-label` | `string` |  | Accessible name for the dialog. |
+| `intensity` | `number (1–10)` | `5` | Refraction strength, from subtle to heavy. |
+
+### Alert · `GlassAlert`
+
+A small question or message in the middle of the screen, like an iPhone alert. It gives a little when pulled and springs back. The page behind it can’t be used until it closes.
+
+**Ask before deleting**
+
+```tsx
+import { GlassAlert, GlassButton } from '@zakisheriff/liquid-glass';
+
+const [open, setOpen] = useState(false);
+<GlassButton destructive onClick={() => setOpen(true)}>Delete</GlassButton>
+<GlassAlert
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Delete “Bixby Bridge”?"
+  message="It will be removed from all your devices. This can’t be undone."
+  actions={[
+    { label: 'Cancel', role: 'cancel' },
+    { label: 'Delete', role: 'destructive', onSelect: deletePhoto },
+  ]}
+/>
+```
+
+**A message with one button**
+
+```tsx
+{/* Without actions the alert shows a single OK */}
+<GlassAlert
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Backup Complete"
+  message="All 248 photos are safe in your library."
+/>
+```
+
+**More choices**
+
+```tsx
+{/* Three or more buttons stack, and so do two with long labels */}
+<GlassAlert
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Save changes to “Road Trip”?"
+  actions={[
+    { label: 'Save', onSelect: save },
+    { label: 'Don’t Save', role: 'destructive', onSelect: discard },
+    { label: 'Cancel', role: 'cancel' },
+  ]}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` |  | Whether the alert is shown. |
+| `onClose` | `() => void` |  | Called when a button is pressed, Escape is pressed or the area outside is tapped. |
+| `title` | `ReactNode` |  | The question or statement, in one short line. |
+| `message` | `ReactNode` |  | Supporting text under the title. |
+| `actions` | `{ label, role?, onSelect?, disabled? }[]` | `OK` | The buttons. `role` is `'cancel'` or `'destructive'` (red label). `onSelect` runs just before the alert closes. |
+| `children` | `ReactNode` |  | Extra content above the buttons, such as a `GlassInput`. |
+| `container` | `HTMLElement \| null` | `viewport` | Positioned element to keep the alert inside. |
+| `tint` | `string` |  | CSS colour washed over the glass. |
 | `intensity` | `number (1–10)` | `5` | Refraction strength, from subtle to heavy. |
 <!-- components:end -->
 

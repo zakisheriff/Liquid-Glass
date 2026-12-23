@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   GlassAgentTabBar,
+  GlassAlert,
   GlassButton,
   GlassCard,
   GlassInput,
@@ -135,6 +136,31 @@ function Sheet({ detents, label }: { detents?: boolean; label: string }) {
   );
 }
 
+function Alert({ kind }: { kind: 'delete' | 'message' | 'choices' }) {
+  const [open, setOpen] = useState(false);
+  const alert = {
+    delete: {
+      button: 'Delete',
+      title: 'Delete “Bixby Bridge”?',
+      message: 'It will be removed from all your devices. This can’t be undone.',
+      actions: [{ label: 'Cancel', role: 'cancel' as const }, { label: 'Delete', role: 'destructive' as const }],
+    },
+    message: { button: 'Back up', title: 'Backup Complete', message: 'All 248 photos are safe in your library.', actions: undefined },
+    choices: {
+      button: 'Close',
+      title: 'Save changes to “Road Trip”?',
+      message: undefined,
+      actions: [{ label: 'Save' }, { label: 'Don’t Save', role: 'destructive' as const }, { label: 'Cancel', role: 'cancel' as const }],
+    },
+  }[kind];
+  return (
+    <>
+      <GlassButton destructive={kind === 'delete'} onClick={() => setOpen(true)}>{alert.button}</GlassButton>
+      <GlassAlert open={open} onClose={() => setOpen(false)} title={alert.title} message={alert.message} actions={alert.actions} />
+    </>
+  );
+}
+
 /** Live versions of each docs example, keyed by guide id and example title. */
 const PREVIEWS: Record<string, () => ReactNode> = {
   'button:Variants': () => <Buttons />,
@@ -196,6 +222,9 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   'sheet:Fits its content': () => <Sheet label="Details" />,
   'sheet:Half height, then full screen': () => <Sheet detents label="Comments" />,
   'sheet:Inside a container': () => <Sheet label="Inside this box" />,
+  'alert:Ask before deleting': () => <Alert kind="delete" />,
+  'alert:A message with one button': () => <Alert kind="message" />,
+  'alert:More choices': () => <Alert kind="choices" />,
 };
 
 /** The example running live over a wallpaper, above its code. */

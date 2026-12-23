@@ -393,6 +393,57 @@ const [frame, setFrame] = useState<HTMLDivElement | null>(null);
       intensity,
     ],
   },
+  {
+    name: 'GlassAlert',
+    id: 'alert',
+    title: 'Alert',
+    summary: 'A small question or message in the middle of the screen, like an iPhone alert. It gives a little when pulled and springs back. The page behind it can’t be used until it closes.',
+    examples: [
+      { title: 'Ask before deleting', code: `import { GlassAlert, GlassButton } from '@zakisheriff/liquid-glass';
+
+const [open, setOpen] = useState(false);
+<GlassButton destructive onClick={() => setOpen(true)}>Delete</GlassButton>
+<GlassAlert
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Delete “Bixby Bridge”?"
+  message="It will be removed from all your devices. This can’t be undone."
+  actions={[
+    { label: 'Cancel', role: 'cancel' },
+    { label: 'Delete', role: 'destructive', onSelect: deletePhoto },
+  ]}
+/>` },
+      { title: 'A message with one button', code: `{/* Without actions the alert shows a single OK */}
+<GlassAlert
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Backup Complete"
+  message="All 248 photos are safe in your library."
+/>` },
+      { title: 'More choices', code: `{/* Three or more buttons stack, and so do two with long labels */}
+<GlassAlert
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Save changes to “Road Trip”?"
+  actions={[
+    { label: 'Save', onSelect: save },
+    { label: 'Don’t Save', role: 'destructive', onSelect: discard },
+    { label: 'Cancel', role: 'cancel' },
+  ]}
+/>` },
+    ],
+    props: [
+      { name: 'open', type: 'boolean', description: 'Whether the alert is shown.' },
+      { name: 'onClose', type: '() => void', description: 'Called when a button is pressed, Escape is pressed or the area outside is tapped.' },
+      { name: 'title', type: 'ReactNode', description: 'The question or statement, in one short line.' },
+      { name: 'message', type: 'ReactNode', description: 'Supporting text under the title.' },
+      { name: 'actions', type: "{ label, role?, onSelect?, disabled? }[]", default: 'OK', description: "The buttons. `role` is `'cancel'` or `'destructive'` (red label). `onSelect` runs just before the alert closes." },
+      { name: 'children', type: 'ReactNode', description: 'Extra content above the buttons, such as a `GlassInput`.' },
+      { name: 'container', type: 'HTMLElement | null', default: 'viewport', description: 'Positioned element to keep the alert inside.' },
+      { name: 'tint', type: 'string', description: 'CSS colour washed over the glass.' },
+      intensity,
+    ],
+  },
 ];
 
 const cell = (text: string) => text.replace(/\|/g, '\\|');

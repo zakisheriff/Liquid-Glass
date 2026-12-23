@@ -48,6 +48,7 @@ const PROMPT = `Add Apple-style Liquid Glass to this React / Next.js app using @
    - Range inputs → GlassSlider (value, onChange; showThumb={false} for Control Center blocks)
    - Search / text fields → GlassInput (type="search" for a search field)
    - Panels → GlassCard · Bottom sheets / modals → GlassSheet (open, onClose)
+   - Confirmations / messages → GlassAlert (open, onClose, title, message, actions: { label, role, onSelect }[])
 4. Glass needs something behind it to bend: place bars and controls over images, gradients or scrolling content, not flat white.
 5. Theme: follow the system, or set data-theme="light" | "dark" on <html>.
 6. In Next.js, add 'use client' to components that own interactive state. Import the stylesheet from app/layout.tsx (App Router) or pages/_app.tsx (Pages Router).

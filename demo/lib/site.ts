@@ -2,7 +2,7 @@ import { version } from '../../package.json';
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://liquidglass.theatom.lk').replace(/\/$/, '');
 export const SITE_TITLE = 'Liquid Glass for Web by The Atom';
-export const SITE_DESCRIPTION = 'Apple-inspired liquid glass for the web. Real refracting React and Next.js buttons, switches, tab bars, sliders, menus and sheets. Lightweight, open source, MIT licensed.';
+export const SITE_DESCRIPTION = 'Apple-inspired liquid glass for the web. Real refracting React and Next.js buttons, switches, tab bars, sliders, menus, sheets and alerts. Lightweight, open source, MIT licensed.';
 export const PACKAGE_VERSION = version;
 export const UPDATED = '2026-10-28';
 export const REPOSITORY = 'https://github.com/zakisheriff/Liquid-Glass';
@@ -11,7 +11,7 @@ export const SUPPORT_URL = 'https://buymeacoffee.com/theoneatom';
 export const PUBLISHER_URL = 'https://theatom.lk';
 
 /** The components, for search results and answer engines. */
-export const COMPONENT_NAMES = ['GlassButton', 'GlassSwitch', 'GlassNav', 'GlassAgentTabBar', 'GlassMenu', 'GlassSegmented', 'GlassSlider', 'GlassInput', 'GlassCard', 'GlassSheet'];
+export const COMPONENT_NAMES = ['GlassButton', 'GlassSwitch', 'GlassNav', 'GlassAgentTabBar', 'GlassMenu', 'GlassSegmented', 'GlassSlider', 'GlassInput', 'GlassCard', 'GlassSheet', 'GlassAlert'];
 
 export const KEYWORDS = [
   'liquid glass',
