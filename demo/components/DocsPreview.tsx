@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import {
+  GlassAgentTabBar,
   GlassButton,
   GlassCard,
   GlassInput,
@@ -12,6 +13,7 @@ import {
   GlassSlider,
   GlassSwitch,
 } from '@zakisheriff/liquid-glass';
+import { AGENT_TABS } from './AgentDemo';
 import { PreviewThemeToggle, usePreviewMode } from './PreviewTheme';
 import { Bookmark, Check, Close, Compass, Copy, Ellipsis, Heart, HeartFill, Menu, Mic, Moon, Note, Plus, Search, Share, Star, Sun } from './icons';
 
@@ -82,6 +84,16 @@ function Tabs({ labels = true, search = false }: { labels?: boolean; search?: bo
   );
 }
 
+function AgentTabs({ varied = false }: { varied?: boolean }) {
+  const [tab, setTab] = useState(0);
+  const items = varied ? AGENT_TABS : AGENT_TABS.map(({ label, icon, activeIcon }) => ({ label, icon, activeIcon }));
+  return (
+    <div className="docs__preview-agent">
+      <GlassAgentTabBar items={items} activeIndex={tab} onChange={setTab} onMicClick={() => {}} fade={false} aria-label="Agent tabs" />
+    </div>
+  );
+}
+
 function Menus({ kind }: { kind: 'actions' | 'choices' | 'placement' }) {
   const [sort, setSort] = useState('Date');
   if (kind === 'choices') {
@@ -143,6 +155,10 @@ const PREVIEWS: Record<string, () => ReactNode> = {
     <GlassButton size="md">Medium</GlassButton>
     <GlassButton size="lg">Large</GlassButton>
   </>,
+  'button:As a link': () => <>
+    <GlassButton href="/docs">Documentation</GlassButton>
+    <GlassButton href="https://github.com/zakisheriff/Liquid-Glass" target="_blank">GitHub</GlassButton>
+  </>,
   'button:Handling clicks': () => <Clicks />,
   'switch:Controlled': () => <Switch />,
   'switch:Uncontrolled': () => <GlassSwitch defaultChecked aria-label="Bluetooth" />,
@@ -158,6 +174,8 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   'tab-bar:Icons and Labels': () => <Tabs />,
   'tab-bar:Icons Only': () => <Tabs labels={false} />,
   'tab-bar:Tabs plus a separate search button': () => <Tabs search />,
+  'agent-tab-bar:Message field and tabs': () => <AgentTabs />,
+  'agent-tab-bar:A different field on each tab': () => <AgentTabs varied />,
   'menu:Actions': () => <Menus kind="actions" />,
   'menu:Choices with a checkmark': () => <Menus kind="choices" />,
   'menu:Placement and size': () => <Menus kind="placement" />,

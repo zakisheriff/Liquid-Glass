@@ -11,7 +11,7 @@ export const SUPPORT_URL = 'https://buymeacoffee.com/theoneatom';
 export const PUBLISHER_URL = 'https://theatom.lk';
 
 /** The components, for search results and answer engines. */
-export const COMPONENT_NAMES = ['GlassButton', 'GlassSwitch', 'GlassNav', 'GlassMenu', 'GlassSegmented', 'GlassSlider', 'GlassInput', 'GlassCard', 'GlassSheet'];
+export const COMPONENT_NAMES = ['GlassButton', 'GlassSwitch', 'GlassNav', 'GlassAgentTabBar', 'GlassMenu', 'GlassSegmented', 'GlassSlider', 'GlassInput', 'GlassCard', 'GlassSheet'];
 
 export const KEYWORDS = [
   'liquid glass',

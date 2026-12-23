@@ -1,0 +1,75 @@
+.agent-page,
+.stage--agent {
+  --bg: #fff;
+  --card: #f2f2f4;
+}
+
+.agent-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--lg-fg);
+  font-family: var(--text-font);
+}
+
+:is(.agent-page, .stage--agent)[data-theme='dark'] {
+  --bg: #000;
+  --card: #1c1c1e;
+}
+
+.agent-phone {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* On a computer: one phone-sized screen. */
+@media (min-width: 600px) {
+  .agent-page { background: #e9e9ec; }
+  .agent-page[data-theme='dark'] { background: #161618; }
+  .agent-phone { width: 402px; height: min(874px, 100% - 32px); border-radius: 48px; }
+}
+
+.agent-top { position: absolute; z-index: 2; top: max(16px, env(safe-area-inset-top)); right: 16px; }
+.agent-bar { position: absolute; z-index: 3; bottom: 0; left: 0; }
+.agent-screen { position: absolute; inset: 0; overflow-y: auto; }
+.agent-screen h1 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+.agent-screen p { margin: 6px 0 0; color: var(--lg-fg-muted); font-size: 17px; line-height: 1.35; }
+
+.agent-home, .agent-meet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 80px 32px 160px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.agent-home ul { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: 100%; margin: auto 0 0; padding: 0; list-style: none; }
+.agent-home li { max-width: 80%; padding: 10px 16px; border-radius: 20px; background: var(--card); font-size: 17px; text-align: left; overflow-wrap: anywhere; }
+
+.agent-meet { background: radial-gradient(90% 60% at 50% 30%, #c9d2ff, transparent); }
+:is(.agent-page, .stage--agent)[data-theme='dark'] .agent-meet { background: radial-gradient(110% 65% at 50% 15%, #26307a, transparent); }
+.agent-meet svg { width: 190px; margin-bottom: 40px; fill: #f4f5ff; stroke: #f4f5ff; stroke-width: 1.500; stroke-linejoin: round; filter: drop-shadow(0 10px 30px rgb(20 20 80 / 0.3)); }
+.agent-meet ellipse { fill: #111; stroke: none; }
+
+.agent-gallery { columns: 2; column-gap: 4px; padding: 76px 4px 160px; }
+.agent-gallery > div { margin-bottom: 4px; break-inside: avoid; }
+.agent-gallery .cover { width: 100%; height: 100%; border-radius: 12px; }
+
+.agent-more { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 76px 20px 160px; }
+.agent-more > div { height: 116px; padding: 18px 20px; box-sizing: border-box; border-radius: 26px; background: var(--card); font-size: 17px; font-weight: 500; }
+
+/* In a component tile: the same screens, shorter. */
+.stage--agent { min-height: 520px; background: var(--bg); color: var(--lg-fg); }
+.stage--agent .agent-screen { border-radius: inherit; }
+.stage--agent .lg-agent { position: absolute; bottom: 0; left: 0; border-radius: 0 0 22px 22px; }
+.stage--agent :is(.agent-home, .agent-meet) { padding: 56px 24px 124px; }
+.stage--agent .agent-meet svg { width: 130px; margin-bottom: 20px; }
+.stage--agent .preview-theme-toggle, .stage--agent .copy-code { z-index: 4; }

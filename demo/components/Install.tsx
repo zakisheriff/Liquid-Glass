@@ -43,6 +43,7 @@ const PROMPT = `Add Apple-style Liquid Glass to this React / Next.js app using @
    - Buttons → GlassButton (variant: glass | clear | tinted | filled, plus destructive, tint, size, icon)
    - Toggles → GlassSwitch (checked, onChange)
    - Bottom / tab navigation → GlassNav (items: { label, icon }[], activeIndex, onChange)
+   - AI / chat app bottom bar → GlassAgentTabBar (items: { label, icon, activeIcon }[], activeIndex, onChange, onSubmit)
    - Tabs / filters → GlassSegmented (options, value, onChange)
    - Range inputs → GlassSlider (value, onChange; showThumb={false} for Control Center blocks)
    - Search / text fields → GlassInput (type="search" for a search field)

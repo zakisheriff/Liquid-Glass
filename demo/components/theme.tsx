@@ -8,6 +8,15 @@ const ThemeContext = createContext<{ theme: Theme; setTheme: (t: Theme) => void 
   setTheme: () => {},
 });
 
+/** Flips a theme in one go. Page, cards, text and glass each ease their own
+ *  colours, so left alone they'd trail one another behind the switch. */
+export function flipTheme(apply: () => void) {
+  const root = document.documentElement;
+  root.setAttribute('data-theme-flip', '');
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-flip')));
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, set] = useState<Theme>('light');
 
@@ -16,7 +25,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (current === 'dark' || current === 'light') set(current);
   }, []);
 
-  const setTheme = useCallback((next: Theme) => {
+  const setTheme = useCallback((next: Theme) => flipTheme(() => {
     set(next);
     const root = document.documentElement;
     root.dataset.theme = next;
@@ -27,7 +36,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* private mode */
     }
-  }, []);
+  }), []);
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 }

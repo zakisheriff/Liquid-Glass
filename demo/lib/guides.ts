@@ -51,6 +51,9 @@ export const GUIDES: Guide[] = [
       { title: 'Sizes', code: `<GlassButton size="sm">Small</GlassButton>   {/* 36px */}
 <GlassButton size="md">Medium</GlassButton>  {/* 44px, default */}
 <GlassButton size="lg">Large</GlassButton>   {/* 52px */}` },
+      { title: 'As a link', code: `{/* Renders an <a>: opens in a new tab with cmd/ctrl-click, shows its URL on hover */}
+<GlassButton href="/docs">Documentation</GlassButton>
+<GlassButton href="https://github.com/you/repo" target="_blank">GitHub</GlassButton>` },
       { title: 'Handling clicks', code: `<GlassButton variant="filled" onClick={() => save()} disabled={saving}>
   Save
 </GlassButton>` },
@@ -191,7 +194,7 @@ const [tab, setTab] = useState(0);
 </div>` },
     ],
     props: [
-      { name: 'items', type: 'Array<{ label: string; icon?: ReactNode }>', description: 'The tabs. Icons sit above labels.' },
+      { name: 'items', type: 'Array<{ label: string; icon?: ReactNode; activeIcon?: ReactNode }>', description: 'The tabs. Icons sit above labels. `activeIcon` is the selected look (e.g. filled): the selected tab shows it, and the lens fills in whatever icon it covers.' },
       { name: 'activeIndex', type: 'number', default: '0', description: 'Index of the selected tab.' },
       { name: 'onChange', type: '(index: number) => void', description: 'Called when a tab is tapped, or when the lens is dragged onto one.' },
       { name: 'showLabels', type: 'boolean', default: 'true', description: '`false` shows icons only.' },
@@ -200,6 +203,55 @@ const [tab, setTab] = useState(0);
       { name: 'className, style', type: '', description: 'Applied to the bar.' },
     ],
     notes: ['Arrow keys, Home and End move between tabs. Position the bar yourself, for example `position: fixed; bottom: 24px`.'],
+  },
+  {
+    name: 'GlassAgentTabBar',
+    id: 'agent-tab-bar',
+    title: 'Agent Tab Bar',
+    summary: 'A bottom bar for AI and chat apps: a glass message field above a row of icons, with a clear lens you can drag across the tabs. The page blurs softly into it as content scrolls beneath.',
+    examples: [
+      { title: 'Message field and tabs', code: `import { GlassAgentTabBar } from '@zakisheriff/liquid-glass';
+
+const [tab, setTab] = useState(0);
+<GlassAgentTabBar
+  activeIndex={tab}
+  onChange={setTab}
+  onSubmit={(text) => send(text)}
+  onMicClick={() => startDictation()}
+  aria-label="Main"
+  items={[
+    { label: 'Home', icon: <HomeIcon />, activeIcon: <HomeFillIcon /> },
+    { label: 'Agent', icon: <AgentIcon />, activeIcon: <AgentFillIcon /> },
+    { label: 'Images', icon: <ImagesIcon />, activeIcon: <ImagesFillIcon /> },
+    { label: 'Apps', icon: <AppsIcon />, activeIcon: <AppsFillIcon /> },
+  ]}
+/>` },
+      { title: 'A different field on each tab', code: `<GlassAgentTabBar
+  activeIndex={tab}
+  onChange={setTab}
+  items={[
+    { label: 'Home', icon: <HomeIcon /> },
+    { label: 'Agent', icon: <AgentIcon />, action: { label: 'Get started', onClick: start } },
+    { label: 'Images', icon: <ImagesIcon />, placeholder: 'Describe an image' },
+    { label: 'Apps', icon: <AppsIcon />, placeholder: 'Search apps', leading: <SearchIcon /> },
+  ]}
+/>` },
+    ],
+    props: [
+      { name: 'items', type: 'Array<{ label: string; icon: ReactNode; activeIcon?: ReactNode; placeholder?: string; leading?: ReactNode; action?: { label, onClick? } }>', description: 'The tabs. `label` is the accessible name. `activeIcon` is the selected look, which the lens fills in as it covers an icon. `placeholder` and `leading` change the field on that tab; `action` shows one solid button in its place.' },
+      { name: 'activeIndex', type: 'number', default: '0', description: 'Index of the selected tab.' },
+      { name: 'onChange', type: '(index: number) => void', description: 'Called when a tab is tapped, or when the lens is dragged onto one.' },
+      { name: 'value', type: 'string', description: "The field's text. Leave it out to let the bar keep its own." },
+      { name: 'onValueChange', type: '(value: string) => void', description: 'Called as the text changes.' },
+      { name: 'onSubmit', type: '(value: string, index: number) => void', description: 'Called with the trimmed text on Return or the send button. The bar clears its own text afterwards; a controlled `value` is yours to clear.' },
+      { name: 'onLeadingClick', type: '(index: number) => void', description: 'Makes the plus at the start of the field a button. Without it, tapping the plus focuses the field.' },
+      { name: 'onMicClick', type: '(index: number) => void', description: 'Shows a microphone at the end of the field.' },
+      { name: 'fade', type: 'boolean', default: 'true', description: 'Blurs the page into the bar as content scrolls beneath it.' },
+      intensity,
+      { name: 'aria-label', type: 'string', description: 'Accessible name for the tab list.' },
+      { name: 'className, style', type: '', description: 'Applied to the bar.' },
+    ],
+    notes: ['Arrow keys, Home and End move between tabs. Position the bar yourself, for example `position: fixed; inset: auto 0 0`.'],
   },
   {
     name: 'GlassMenu',
@@ -240,7 +292,7 @@ const [tab, setTab] = useState(0);
       { name: 'check', type: 'ReactNode', description: 'Replaces the trailing checkmark icon.' },
       { name: 'className', type: 'string', description: 'Applied to the menu wrapper.' },
     ],
-    notes: ['Escape or a tap outside closes the menu. Arrow keys move between items.'],
+    notes: ['Setting `checked` (true or false) on each item makes them `menuitemradio` with `aria-checked`, so screen readers announce which one is selected.', 'Escape or a tap outside closes the menu. Arrow keys move between items.'],
   },
   {
     name: 'GlassInput',

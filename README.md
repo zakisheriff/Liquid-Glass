@@ -64,6 +64,7 @@ Works with Next.js (the bundle is marked `"use client"`), Vite and CRA.
 | [Slider](#slider--glassslider) | `GlassSlider` | Thin track with a lens thumb, or a Control Center block. |
 | [Segmented Control](#segmented-control--glasssegmented) | `GlassSegmented` | The control swells and the selection becomes a draggable lens. |
 | [Tab Bar](#tab-bar--glassnav) | `GlassNav` | Floating tab bar. The selection inflates into a lens you can drag across tabs. |
+| [Agent Tab Bar](#agent-tab-bar--glassagenttabbar) | `GlassAgentTabBar` | Bottom bar for AI and chat apps: a message field above icon tabs with a draggable lens. |
 | [Menu](#menu--glassmenu) | `GlassMenu` | Pull-down menu that grows out of its glass button and folds back into it. |
 | [Search and Text Field](#search-and-text-field--glassinput) | `GlassInput` | Text or search field with icon, trailing accessory and clear button. |
 | [Card](#card--glasscard) | `GlassCard` | Refracting panel, frosted or clear. |
@@ -347,6 +348,63 @@ const [tab, setTab] = useState(0);
 
 Arrow keys, Home and End move between tabs. Position the bar yourself, for example `position: fixed; bottom: 24px`.
 
+### Agent Tab Bar · `GlassAgentTabBar`
+
+A bottom bar for AI and chat apps: a glass message field above a row of icons, with a clear lens you can drag across the tabs. The page blurs softly into it as content scrolls beneath.
+
+**Message field and tabs**
+
+```tsx
+import { GlassAgentTabBar } from '@zakisheriff/liquid-glass';
+
+const [tab, setTab] = useState(0);
+<GlassAgentTabBar
+  activeIndex={tab}
+  onChange={setTab}
+  onSubmit={(text) => send(text)}
+  onMicClick={() => startDictation()}
+  aria-label="Main"
+  items={[
+    { label: 'Home', icon: <HomeIcon />, activeIcon: <HomeFillIcon /> },
+    { label: 'Agent', icon: <AgentIcon />, activeIcon: <AgentFillIcon /> },
+    { label: 'Images', icon: <ImagesIcon />, activeIcon: <ImagesFillIcon /> },
+    { label: 'Apps', icon: <AppsIcon />, activeIcon: <AppsFillIcon /> },
+  ]}
+/>
+```
+
+**A different field on each tab**
+
+```tsx
+<GlassAgentTabBar
+  activeIndex={tab}
+  onChange={setTab}
+  items={[
+    { label: 'Home', icon: <HomeIcon /> },
+    { label: 'Agent', icon: <AgentIcon />, action: { label: 'Get started', onClick: start } },
+    { label: 'Images', icon: <ImagesIcon />, placeholder: 'Describe an image' },
+    { label: 'Apps', icon: <AppsIcon />, placeholder: 'Search apps', leading: <SearchIcon /> },
+  ]}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `Array<{ label: string; icon: ReactNode; activeIcon?: ReactNode; placeholder?: string; leading?: ReactNode; action?: { label, onClick? } }>` |  | The tabs. `label` is the accessible name. `activeIcon` is the selected look, which the lens fills in as it covers an icon. `placeholder` and `leading` change the field on that tab; `action` shows one solid button in its place. |
+| `activeIndex` | `number` | `0` | Index of the selected tab. |
+| `onChange` | `(index: number) => void` |  | Called when a tab is tapped, or when the lens is dragged onto one. |
+| `value` | `string` |  | The field's text. Leave it out to let the bar keep its own. |
+| `onValueChange` | `(value: string) => void` |  | Called as the text changes. |
+| `onSubmit` | `(value: string, index: number) => void` |  | Called with the trimmed text on Return or the send button. The bar clears its own text afterwards; a controlled `value` is yours to clear. |
+| `onLeadingClick` | `(index: number) => void` |  | Makes the plus at the start of the field a button. Without it, tapping the plus focuses the field. |
+| `onMicClick` | `(index: number) => void` |  | Shows a microphone at the end of the field. |
+| `fade` | `boolean` | `true` | Blurs the page into the bar as content scrolls beneath it. |
+| `intensity` | `number (1–10)` | `5` | Refraction strength, from subtle to heavy. |
+| `aria-label` | `string` |  | Accessible name for the tab list. |
+| `className, style` |  |  | Applied to the bar. |
+
+Arrow keys, Home and End move between tabs. Position the bar yourself, for example `position: fixed; inset: auto 0 0`.
+
 ### Menu · `GlassMenu`
 
 A pull-down menu that grows out of its glass button and folds back into it with a jiggle. Slide a finger across the items to pick one.
@@ -381,8 +439,6 @@ import { GlassMenu } from '@zakisheriff/liquid-glass';
 />
 ```
 
-Setting `checked` (true or false) on each item makes them `menuitemradio` with `aria-checked`, so screen readers announce which one is selected.
-
 **Placement and size**
 
 ```tsx
@@ -400,6 +456,8 @@ Setting `checked` (true or false) on each item makes them `menuitemradio` with `
 | `width` | `number` | `230` | Menu width in px. |
 | `check` | `ReactNode` |  | Replaces the trailing checkmark icon. |
 | `className` | `string` |  | Applied to the menu wrapper. |
+
+Setting `checked` (true or false) on each item makes them `menuitemradio` with `aria-checked`, so screen readers announce which one is selected.
 
 Escape or a tap outside closes the menu. Arrow keys move between items.
 

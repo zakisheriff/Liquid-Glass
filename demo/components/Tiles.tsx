@@ -2,6 +2,7 @@
 
 import { Children, cloneElement, isValidElement, useRef, useState } from 'react';
 import {
+  GlassAgentTabBar,
   GlassButton,
   GlassCard,
   GlassInput,
@@ -14,6 +15,7 @@ import {
 } from '@zakisheriff/liquid-glass';
 import { Cover } from './art';
 import { Bookmark, Check, Compass, Ellipsis, Grid, Heart, HeartFill, MapIcon, Mic, Person, Pin, Plus, Search, Share, Speaker, Star, Suitcase, Sun } from './icons';
+import { AGENT_TABS, AgentScreen } from './AgentDemo';
 import { AppDock } from './AppDock';
 import { PreviewThemeContext, PreviewThemeToggle, usePreviewMode } from './PreviewTheme';
 import { SheetFrame } from './SheetFrame';
@@ -216,6 +218,64 @@ function TabTile() {
           items={items}
           trailing={split ? { label: 'Search', icon: <Search /> } : undefined}
           style={{ maxWidth: `min(${width}px, calc(100% - 28px))` }}
+        />
+      </div>
+    </Tile>
+  );
+}
+
+function agentCode(count: number) {
+  const items = [
+    `  { label: 'Home', icon: <HomeIcon />, activeIcon: <HomeFillIcon /> },`,
+    `  { label: 'Agent', icon: <AgentIcon />, activeIcon: <AgentFillIcon />, action: { label: 'Start your agent' } },`,
+    `  { label: 'Images', icon: <ImagesIcon />, activeIcon: <ImagesFillIcon />, placeholder: 'Create image' },`,
+    `  { label: 'More', icon: <MoreIcon />, activeIcon: <MoreFillIcon />, placeholder: 'Search', leading: <SearchIcon /> },`,
+  ];
+  return `${IMPORT(['GlassAgentTabBar'])}
+// Use your own icons.
+const tabs = [
+${items.slice(0, count).join('\n')}
+];
+
+export function AgentBar() {
+  const [tab, setTab] = useState(0);
+
+  return (
+    <GlassAgentTabBar
+      items={tabs}
+      activeIndex={tab}
+      onChange={setTab}
+      onSubmit={(text) => console.log(text)}
+      onMicClick={() => {}}
+      style={{ position: 'fixed', bottom: 0, left: 0 }}
+    />
+  );
+}`;
+}
+
+function AgentTile() {
+  const [tab, setTab] = useState(0);
+  const [count, setCount] = useState(4);
+  const [sent, setSent] = useState<string[]>([]);
+  const selected = Math.min(tab, count - 1);
+  return (
+    <Tile
+      title="Agent Tab Bar"
+      code={agentCode(count)}
+      options={<Choice label="Tabs" options={[2, 3, 4]} value={count} onChange={setCount} />}
+    >
+      <div className="stage stage--agent">
+        <AgentScreen key={selected} tab={selected} sent={sent} />
+        <GlassAgentTabBar
+          items={AGENT_TABS.slice(0, count)}
+          activeIndex={selected}
+          onChange={setTab}
+          onMicClick={() => {}}
+          onSubmit={(text) => {
+            setSent((all) => [...all, text]);
+            setTab(0);
+          }}
+          aria-label="Agent tabs"
         />
       </div>
     </Tile>
@@ -571,6 +631,7 @@ export function Tiles() {
       </header>
       <SwitchTile />
       <TabTile />
+      <AgentTile />
       <SegmentTile />
       <SliderTile />
       <ButtonTile />
