@@ -161,8 +161,11 @@
 /* ------------------------------------------------------------------ */
 
 .lg-track--tabbar {
-  /* Room above the icon and below the label inside the selection pill. */
-  --lg-item-h: 60px;
+  /* iOS 26 proportions: a 62px bar whose selection is a wide oval, reaching a
+     little past its own tab on both sides (the bar pads its ends to match). */
+  --lg-item-h: 54px;
+  --lg-pill-grow: 8px;
+  padding-inline: calc(var(--lg-pad) + var(--lg-pill-grow) / 2);
   --lg-navigation-fill: var(--lg-fill);
   --lg-selection-lens-fill: rgb(255 255 255 / 0.09);
   --lg-selection-lens-edge: rgb(255 255 255 / 0.25);
@@ -172,6 +175,13 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+
+.lg-track--tabbar > :is(.lg-track__lens, .lg-track__select) {
+  --slot: calc((100% - var(--lg-pad) * 2 - var(--lg-pill-grow)) / var(--lg-count));
+  left: calc(var(--lg-pad) + var(--slot) * var(--lg-index));
+  width: calc(var(--slot) + var(--lg-pill-grow));
+  transform: none;
 }
 
 /* The label's line box leaves empty space under its letters, so an icon over
@@ -199,28 +209,30 @@
   grid-area: 1 / 1;
 }
 
+/* Opacity, not visibility: a hidden icon's own SVG masks would hide with it,
+   and the lens copy still draws through them. */
 .lg-nav__icon--active,
 .lg-track__item[aria-selected='true'] .lg-nav__icon--idle {
-  visibility: hidden;
+  opacity: 0;
 }
 
 .lg-track__item[aria-selected='true'] .lg-nav__icon--active,
 .lg-track[data-lifted] .lg-nav__icon--idle {
-  visibility: visible;
+  opacity: 1;
 }
 
 .lg-track[data-lifted] .lg-nav__icon--active {
-  visibility: hidden;
+  opacity: 0;
 }
 
 /* The copy inside the lens carries the bar's flags too, so it needs the
    stronger selector. */
 .lg-track[data-lg-copy] .lg-nav__icons > .lg-nav__icon--active {
-  visibility: visible;
+  opacity: 1;
 }
 
 .lg-track[data-lg-copy] .lg-nav__icons > .lg-nav__icon--idle {
-  visibility: hidden;
+  opacity: 0;
 }
 
 .lg-track--tabbar .lg-nav__icon > :is(svg, .lg-symbol) {
@@ -287,6 +299,11 @@
    bends in from the neighbouring tabs. */
 .lg-track[data-lg-copy] > .lg-track__item {
   color: var(--lg-track-active, var(--lg-accent));
+}
+
+/* Not before the lens touches it (lensTrack writes --lg-content-reach). */
+.lg-track--agent[data-lg-copy] > .lg-track__item {
+  opacity: var(--lg-content-reach, 1);
 }
 
 .lg-track[data-lg-copy] .lg-nav__label {

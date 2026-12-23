@@ -18,6 +18,11 @@ const FOLLOW = springFrom(0.2, 0.82);
 const WOBBLE = springFrom(0.3, 0.24);
 const WOBBLE_REACH = 0.17;
 
+/** A soft landing: glide in and deflate together, with no bounce at the end. */
+const GLIDE = springFrom(0.36, 1);
+const DEFLATE = springFrom(0.4, 1);
+const EASED_JELLY = springFrom(0.34, 0.7);
+
 export interface LensTrackRefs {
   bar: React.RefObject<HTMLElement | null>;
   lens: React.RefObject<HTMLElement | null>;
@@ -31,7 +36,7 @@ export interface LensTrackOptions {
   onSelect: (index: number) => void;
   /** How far past the bar's height the lifted lens reaches (px). */
   overhang: number;
-  /** Extra width (as a fraction of a slot) the lifted lens gains. */
+  /** Extra width (as a fraction of the resting pill) the lifted lens gains. */
   spread: number;
   /** Magnification applied by the backdrop filter to the original glyphs. */
   contentZoom?: number;
@@ -46,6 +51,9 @@ export interface LensTrackOptions {
   /** Whether a vertical drag stretches the bar toward the finger. Off for a
    *  tab bar, which never moves up or down. */
   pull?: boolean;
+  /** Land without a bounce: the lens deflates as it arrives and the resting
+   *  pill keeps its shape all the way down, so one becomes the other. */
+  soft?: boolean;
 }
 
 export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
@@ -68,6 +76,9 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
     const shell = parent?.classList.contains('lg-glass') && parent.childElementCount === 1 ? parent : bar;
 
     let slot = 0;
+    // The resting pill fills its slot, unless `--lg-pill-w` makes it narrower
+    // or `--lg-pill-grow` lets it reach past the slot into its neighbours.
+    let pill = 0;
     let height = 0;
     let pad = 0;
     let padY = 0;
@@ -92,7 +103,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
     let suppressClick = false;
     // Direct children only: a copied lens (Safari) holds inert clones of them.
     const buttons = Array.from(bar.querySelectorAll<HTMLElement>(':scope > [data-lg-item]'));
-    let glyphs: Array<{ node: HTMLElement; x: number; y: number; width: number; height: number; label: boolean; host: HTMLElement; dx: number; dy: number }> = [];
+    let glyphs: Array<{ node: HTMLElement; x: number; y: number; width: number; height: number; label: boolean; button: HTMLElement; host: HTMLElement; dx: number; dy: number }> = [];
     const preview = (index?: number) => {
       if (index === undefined) delete bar.dataset.previewing;
       else bar.dataset.previewing = '';
@@ -104,18 +115,19 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       pad = parseFloat(style.paddingLeft) || 0;
       padY = parseFloat(style.paddingTop) || 0;
       slot = (bar.clientWidth - pad - (parseFloat(style.paddingRight) || 0)) / latest.current.count;
+      pill = Math.min(slot, parseFloat(style.getPropertyValue('--lg-pill-w')) || slot) + (parseFloat(style.getPropertyValue('--lg-pill-grow')) || 0);
       height = bar.clientHeight - padY - (parseFloat(style.paddingBottom) || 0);
       const { overhang, spread } = latest.current;
       H = Math.round(bar.offsetHeight + overhang);
       // Give narrow segments the same lifted clearance at their sides as
       // above/below. A percentage alone leaves short labels tightly boxed.
-      W = Math.round(Math.max(slot * (1 + spread), slot + H - height));
+      W = Math.round(Math.max(pill * (1 + spread), pill + H - height));
       lens.style.width = `${W}px`;
       lens.style.height = `${H}px`;
       lens.style.left = `${pad + (slot - W) / 2}px`;
       lens.style.top = `${padY + (height - H) / 2}px`;
-      select.style.width = `${slot}px`;
-      select.style.left = `${pad}px`;
+      select.style.width = `${pill}px`;
+      select.style.left = `${pad + (slot - pill) / 2}px`;
       glyphs = buttons.flatMap((button) =>
         Array.from(button.querySelectorAll<HTMLElement>('.lg-nav__label, .lg-nav__icon')).map((box) => {
           // Symbols are already masked to their shape, so their hide mask
@@ -133,6 +145,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
             width: node.offsetWidth,
             height: node.offsetHeight,
             label,
+            button,
             host,
             dx: n.left - h.left,
             dy: n.top - h.top,
@@ -146,7 +159,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       const x = state.x;
       const lift = clamp(state.lift, 0, 1.08);
       if (!W || !H) return;
-      const kx = ((slot + (W - slot) * lift) / W) * (1 + squash);
+      const kx = ((pill + (W - pill) * lift) / W) * (1 + squash);
       const ky = ((height + (H - height) * lift) / H) * (1 - squash * 0.6);
       const grow = 1 + (latest.current.swell / Math.max(bar.offsetWidth, 1)) * swell;
       // The bar is held by the finger like a button, but only vertically:
@@ -156,7 +169,12 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       const ey = Math.abs(pull) / Math.max(bar.offsetHeight, 1);
       const transform = `translateX(${x}px) scale(${kx}, ${ky})`;
       lens.style.transform = transform;
-      select.style.transform = `translateX(${x}px)`;
+      select.style.transform = latest.current.soft
+        ? `translateX(${x}px) scale(${(W * kx) / pill}, ${(H * ky) / height})`
+        : `translateX(${x}px)`;
+      // Over its tab at last: the real icon takes its selected look beneath
+      // the lens, so nothing swaps when the lens has faded.
+      if (latest.current.soft) bar.toggleAttribute('data-landing', !gesture && Math.abs(x - current * slot) < slot * 0.1);
       lens.style.opacity = String(clamp(lift * 4, 0, 1));
       // A bar that doesn't pull only swells sideways: it never moves up or down.
       shell.style.scale = latest.current.pull === false ? `${grow} 1` : `${grow * (1 - ey * 0.15)} ${grow * (1 + ey * 0.5)}`;
@@ -171,6 +189,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
           glyph.node.style.removeProperty('--lg-content-tint');
           glyph.node.style.removeProperty('transform');
           glyph.host.style.removeProperty('--lg-content-hide');
+          glyph.button.style.removeProperty('--lg-content-reach');
           continue;
         }
         if (latest.current.copied) {
@@ -189,6 +208,14 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
             `linear-gradient(${solid}, ${solid}) ${ccx - run}px ${ccy - hy}px / ${run * 2}px ${hy * 2}px no-repeat`,
           ].join(', '));
         }
+        if (latest.current.soft) {
+          // The rim draws light in from outside the lens, so it would catch an
+          // icon it hasn't touched yet. Show each one only from first contact
+          // (2px in, past the empty margin of the icon's box).
+          const mid = x + slot / 2 - glyph.x;
+          const reach = Math.min(glyph.width, mid + (W * kx) / 2) - Math.max(0, mid - (W * kx) / 2);
+          glyph.button.style.setProperty('--lg-content-reach', clamp((reach - 2) / 5, 0, 1).toFixed(3));
+        }
         const zoom = latest.current.contentZoom ?? 1;
         const ry = H * ky / (2 * zoom);
         const rx = H * kx / (2 * zoom);
@@ -197,7 +224,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
         const half = straight + rx * Math.sqrt(1 - dy * dy);
         const from = x + slot / 2 - half - glyph.x;
         const to = x + slot / 2 + half - glyph.x;
-        const normal = 'var(--lg-fg)';
+        const normal = 'var(--lg-track-idle, var(--lg-fg))';
         const active = 'var(--lg-track-active, var(--lg-accent))';
         const coverage = clamp((Math.min(glyph.width, to) - Math.max(0, from)) / Math.max(1, glyph.width), 0, 1);
         const scale = 1 + clamp(lift, 0, 1) * coverage * (glyph.label ? 0.035 : 0.08);
@@ -227,7 +254,10 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       state.squash = value;
       paint();
     }, 0.13, 1600);
-    const x = createSpring(current * slot, SPRINGS.snap, (value, velocity) => {
+    const snap = latest.current.soft ? GLIDE : SPRINGS.snap;
+    const settle = latest.current.soft ? DEFLATE : SPRINGS.settle;
+    const restJelly = latest.current.soft ? EASED_JELLY : SPRINGS.jelly;
+    const x = createSpring(current * slot, snap, (value, velocity) => {
       state.x = value;
       jelly.feed(velocity, dragging ? WOBBLE_REACH : undefined);
       paint();
@@ -259,7 +289,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
     const place = (index: number, instant = false) => {
       current = index;
       if (!gesture) {
-        x.tune(SPRINGS.snap);
+        x.tune(snap);
         x.set(index * slot, instant);
       }
     };
@@ -293,7 +323,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       clearTimeout(dropTimer);
       measure();
       dragging = false;
-      jelly.tune(SPRINGS.jelly);
+      jelly.tune(restJelly);
       const box = bar.getBoundingClientRect();
       gesture = { id: event.pointerId, startX: event.clientX, startY: event.clientY, anchor: index * slot, moved: false, box, hovered: index, startedAt: performance.now() };
       suppressClick = false;
@@ -307,7 +337,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       swell.tune(SPRINGS.press);
       swell.set(1);
       // The lens slides out of the old selection toward the finger.
-      x.tune(SPRINGS.snap);
+      x.tune(snap);
       x.set(index * slot);
       paint();
     };
@@ -353,16 +383,17 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       // A quick tap should show the full lift, just like holding the tab.
       // Drags still settle immediately when the pointer is released.
       const drop = () => {
-        lift.tune(SPRINGS.settle);
+        lift.tune(settle);
         lift.set(0);
       };
-      const hold = commit && !moved ? Math.max(0, 200 - (performance.now() - startedAt)) : 0;
+      const hold = commit && !moved ? Math.max(0, (latest.current.soft ? 120 : 200) - (performance.now() - startedAt)) : 0;
+      if (latest.current.soft) jelly.tune(restJelly);
       if (hold) dropTimer = window.setTimeout(drop, hold);
       else drop();
       swell.tune(SPRINGS.release);
       swell.set(0);
       letGo();
-      x.tune(SPRINGS.snap);
+      x.tune(snap);
       if (commit && (moved || inside)) {
         suppressClick = true;
         current = index;
@@ -378,7 +409,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
     const onBlur = () => {
       clearTimeout(dropTimer);
       if (!gesture) {
-        lift.tune(SPRINGS.settle);
+        lift.tune(settle);
         lift.set(0);
         return;
       }
@@ -387,12 +418,12 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       preview();
       delete lens.dataset.pressed;
       if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
-      lift.tune(SPRINGS.settle);
+      lift.tune(settle);
       lift.set(0);
       swell.tune(SPRINGS.release);
       swell.set(0);
       letGo();
-      x.tune(SPRINGS.snap);
+      x.tune(snap);
       x.set(current * slot);
     };
 
@@ -469,8 +500,10 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       bar.removeEventListener('touchmove', onTouchMove);
       delete bar.dataset.ready;
       delete bar.dataset.lifted;
+      delete bar.dataset.landing;
       preview();
-      glyphs.forEach(({ node, host }) => {
+      glyphs.forEach(({ node, host, button }) => {
+        button.style.removeProperty('--lg-content-reach');
         node.style.removeProperty('--lg-content-tint');
         node.style.removeProperty('transform');
         host.style.removeProperty('--lg-content-hide');

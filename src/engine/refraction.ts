@@ -36,6 +36,9 @@ export interface GlassShape {
   zoomX?: number;
   /** Chromatic split strength, 0–1. */
   dispersion?: number;
+  /** Split a copied lens's rim into vivid orange and blue, like light through
+   *  a prism, instead of the faint default fringe. */
+  prism?: boolean;
   /** Overall displacement multiplier. */
   strength?: number;
   /**
@@ -477,9 +480,9 @@ function assemble(
     }
     filter.append(
       el('feComposite', { in: 'r-ray', in2: 'g-ray', operator: 'out', result: 'r-edge' }),
-      el('feColorMatrix', { in: 'r-edge', type: 'matrix', values: '0.2 0 0 0 0.62  0 0.2 0 0 0.16  0 0 0.2 0 0.8  0 0 0 1 0', result: 'warm' }),
+      el('feColorMatrix', { in: 'r-edge', type: 'matrix', values: shape.prism ? '0 0 0 0 1  0 0 0 0 0.58  0 0 0 0 0.12  0 0 0 1 0' : '0.2 0 0 0 0.62  0 0.2 0 0 0.16  0 0 0.2 0 0.8  0 0 0 1 0', result: 'warm' }),
       el('feComposite', { in: 'b-ray', in2: 'g-ray', operator: 'out', result: 'b-edge' }),
-      el('feColorMatrix', { in: 'b-edge', type: 'matrix', values: '0.2 0 0 0 0.1  0 0.2 0 0 0.78  0 0 0.2 0 0.62  0 0 0 1 0', result: 'cool' }),
+      el('feColorMatrix', { in: 'b-edge', type: 'matrix', values: shape.prism ? '0 0 0 0 0.08  0 0 0 0 0.6  0 0 0 0 1  0 0 0 1 0' : '0.2 0 0 0 0.1  0 0.2 0 0 0.78  0 0 0.2 0 0.62  0 0 0 1 0', result: 'cool' }),
       el('feMerge', {}),
     );
     const merge = filter.lastElementChild!;
@@ -557,6 +560,7 @@ function resolve(shape: GlassShape, width: number, height: number): Required<Gla
     zoom: shape.zoom ?? (lens ? 1.16 : 1),
     zoomX: shape.zoomX ?? shape.zoom ?? (lens ? 1.16 : 1),
     dispersion: shape.dispersion ?? (lens ? 1 : 0),
+    prism: shape.prism ?? false,
     strength: shape.strength ?? 1,
     inset: shape.inset ?? 0,
     stretch: shape.stretch ?? 0,
@@ -570,7 +574,7 @@ export function glassFor(width: number, height: number, radius: number, shape: G
   const h = Math.round(height);
   const r = Math.min(w / 2, h / 2, Math.max(0, radius));
   const full = resolve(shape, w, h);
-  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.strength, full.inset, full.stretch, pad, simple, fringe, box].join('|');
+  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.strength, full.inset, full.stretch, pad, simple, fringe, box].join('|');
   let baked = cache.get(key);
   if (!baked) {
     baked = bake(w, h, r, full, pad, simple, fringe, box);

@@ -1,0 +1,300 @@
+.lg-agent {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+  padding: 0 20px max(26px, calc(env(safe-area-inset-bottom) - 8px));
+  font-family: var(--lg-font);
+}
+
+/* ------------------------------------------------------------------ */
+/*  The page blurring away beneath the bar                             */
+/* ------------------------------------------------------------------ */
+
+/* Three stacked blurs, each starting lower: the page softens gradually from
+   the middle of the field down instead of at a hard line. */
+.lg-agent__fade {
+  position: absolute;
+  inset: 14px 0 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.lg-agent__fade > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  -webkit-backdrop-filter: blur(var(--b));
+  backdrop-filter: blur(var(--b));
+  -webkit-mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+}
+
+.lg-agent__fade > i:nth-child(1) {
+  --b: 4px;
+  --from: 0%;
+  --to: 25%;
+}
+
+.lg-agent__fade > i:nth-child(2) {
+  --b: 12px;
+  --from: 12%;
+  --to: 45%;
+}
+
+.lg-agent__fade > i:nth-child(3) {
+  --b: 28px;
+  --from: 28%;
+  --to: 65%;
+  background: linear-gradient(transparent, var(--lg-agent-fade));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Prompt field                                                       */
+/* ------------------------------------------------------------------ */
+
+.lg-agent__field.lg-glass,
+.lg-agent__action {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  border-radius: 23px;
+  will-change: scale, translate;
+}
+
+.lg-agent__field.lg-glass {
+  --lg-glass-fill: var(--lg-agent-fill);
+  --lg-glass-blur: 2.5px;
+  --lg-glass-shadow: 0 0 0 transparent;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 7px;
+  color: var(--lg-fg);
+  cursor: text;
+}
+
+.lg-agent__glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--lg-fg);
+}
+
+button.lg-agent__glyph {
+  cursor: pointer;
+}
+
+.lg-agent__glyph > * {
+  animation: lg-agent-in 220ms ease-out;
+}
+
+.lg-agent__send {
+  background: var(--lg-fg);
+  color: var(--lg-block-lit);
+  animation: lg-agent-pop 360ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+[data-theme='dark'] .lg-agent__send {
+  color: #000;
+}
+
+.lg-agent__entry {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.lg-agent__entry input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  caret-color: var(--lg-accent);
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+/* Centred while the bar is idle; slides to the caret once you tap in. */
+.lg-agent__placeholder {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--lg-agent-idle);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    left 340ms cubic-bezier(0.3, 1.2, 0.4, 1),
+    translate 340ms cubic-bezier(0.3, 1.2, 0.4, 1);
+  animation: lg-agent-in 220ms ease-out;
+}
+
+.lg-agent__entry input:focus ~ .lg-agent__placeholder {
+  left: 0;
+  translate: 0 -50%;
+}
+
+.lg-agent__field[data-filled] .lg-agent__placeholder {
+  visibility: hidden;
+}
+
+/* The field's one-button form: solid, in the text colour's inverse. */
+.lg-agent__action {
+  margin: 0;
+  padding: 0 20px;
+  border: 0;
+  background: #1c1c1e;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: lg-agent-in 260ms ease-out;
+}
+
+:where([data-theme='dark']) .lg-agent__action {
+  background: #f7f7f7;
+  color: #0d0d0d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .lg-agent__action {
+    background: #f7f7f7;
+    color: #0d0d0d;
+  }
+
+  :root:not([data-theme]) .lg-agent__send {
+    color: #000;
+  }
+}
+
+.lg-agent__action:focus-visible,
+.lg-agent__glyph:focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: 2px;
+}
+
+@keyframes lg-agent-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lg-agent-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-agent * {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tabs                                                               */
+/* ------------------------------------------------------------------ */
+
+.lg-track--agent {
+  --lg-pad: 0px;
+  --lg-item-h: 41px;
+  --lg-item-w: 0px;
+  /* The resting pill, narrower than the tab it marks. */
+  --lg-pill-w: 66px;
+  --lg-track-selection: var(--lg-agent-selection);
+  --lg-track-active: var(--lg-fg);
+  --lg-track-idle: var(--lg-agent-idle);
+  --lg-selection-lens-fill: color-mix(in srgb, var(--lg-agent-selection) 46%, transparent);
+  --lg-selection-lens-edge: color-mix(in srgb, var(--lg-fg) 22%, transparent);
+  --lg-selection-lens-bevel: inset 0 0 0 transparent;
+  display: grid;
+  margin: 0 11px;
+}
+
+.lg-track--agent .lg-track__item {
+  padding: 0;
+}
+
+.lg-track--agent .lg-track__item,
+.lg-track--agent[data-lifted] .lg-track__item,
+.lg-track--agent[data-previewing] .lg-track__item[data-lg-preview] {
+  color: var(--lg-agent-idle);
+}
+
+.lg-track--agent:not([data-lifted]) .lg-track__item[aria-selected='true'],
+.lg-track--agent.lg-track[data-lg-copy] > .lg-track__item.lg-track__item[data-lg-item] {
+  color: var(--lg-fg);
+}
+
+/* The lens has arrived: its tab's real icon is already the selected one when
+   the lens fades off it. */
+.lg-track--agent[data-landing] .lg-track__item[aria-selected='true'] {
+  color: var(--lg-fg);
+}
+
+.lg-track--agent[data-landing] .lg-track__item[aria-selected='true'] .lg-nav__icon--active {
+  opacity: 1;
+}
+
+.lg-track--agent[data-landing] .lg-track__item[aria-selected='true'] .lg-nav__icon--idle {
+  opacity: 0;
+}
+
+.lg-track--agent[data-lifted][data-landing]:not([data-lg-copy]) > .lg-track__item[aria-selected='true'] .lg-nav__icon {
+  -webkit-mask: none;
+  mask: none;
+}
+
+.lg-track--agent .lg-nav__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.lg-track--agent .lg-nav__icon > :is(svg, .lg-symbol) {
+  width: 100%;
+  height: 100%;
+}
+
+/* Before the engine takes over: the pill centred in its tab. */
+.lg-track--agent .lg-track__select {
+  --slot: calc(100% / var(--lg-count));
+  left: calc(var(--slot) * (var(--lg-index) + 0.5) - min(var(--lg-pill-w), var(--slot)) / 2);
+  width: min(var(--lg-pill-w), var(--slot));
+  transform: none;
+}
+
+/* With no bar behind it the lens needs only a trace of an outline. */
+.lg-track--agent .lg-track__lens.lg-glass::before {
+  opacity: calc(var(--lg-lift) * 0.22);
+}

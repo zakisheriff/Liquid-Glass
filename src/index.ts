@@ -22,6 +22,9 @@ export type { GlassMenuProps, GlassMenuItem } from './components/GlassMenu';
 export { GlassNav } from './components/GlassNav';
 export type { GlassNavProps, GlassNavItem } from './components/GlassNav';
 
+export { GlassAgentTabBar } from './components/GlassAgentTabBar';
+export type { GlassAgentTabBarProps, GlassAgentTabBarItem } from './components/GlassAgentTabBar';
+
 export { GlassSegmented } from './components/GlassSegmented';
 export type { GlassSegmentedProps, GlassSegmentedOption } from './components/GlassSegmented';
 
