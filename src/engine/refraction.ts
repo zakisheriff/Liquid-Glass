@@ -136,6 +136,21 @@ function filtersTearWhileMoving(): boolean {
   return webkit && !CSS.supports('anchor-name', '--lg');
 }
 
+/**
+ * Safari 26 on iPhone and iPad measures a filter's box from whatever it
+ * happens to repaint (26.0) or from the uncropped content inside (26.5), so
+ * maps placed as fractions of that box land squashed or shifted, and jump
+ * from frame to frame. There the filter is laid out in px over exactly the
+ * lens, which leaves nothing to measure.
+ */
+function misplacesFilterBox(): boolean {
+  if (typeof navigator === 'undefined' || typeof CSS === 'undefined') return false;
+  // iPadOS calls itself a Mac; no Mac has a touch screen.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  // iOS 27 measures it right again (it's the first with overflow-anchor).
+  return ios && CSS.supports('anchor-name', '--lg') && !CSS.supports('overflow-anchor', 'auto');
+}
+
 /** Lateral shift (px) for light leaving the bevel, sampled across its width. */
 function bevelProfile(bezel: number, thickness: number, ior: number) {
   const N = 256;
@@ -167,7 +182,7 @@ function fillPixels(image: ImageData, r: number, g: number, b: number, a: number
   new Uint32Array(image.data.buffer, image.data.byteOffset, image.data.length / 4).fill(word);
 }
 
-function bake(width: number, height: number, radius: number, shape: Required<GlassShape>, pad = 0, simple = false, fringe = false, box = false): Promise<Baked> {
+function bake(width: number, height: number, radius: number, shape: Required<GlassShape>, pad = 0, simple = false, fringe = false, box = false, exact = false): Promise<Baked> {
   // `simple`: one displacement pass (edge bend + magnification baked into a
   // single map), no colour split. Safari's GPU filter path renders chained
   // displacement + arithmetic composites black, so its mirrors use this.
@@ -176,6 +191,8 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
   // `box`: every filter unit is a fraction of the filtered element's box.
   // WebKit only draws feImage maps and displacement scales right that way;
   // in px units it misplaces the map and renders a colour split as nothing.
+  // `exact`: the filtered element is the shape itself, and the filter is laid
+  // out in px over exactly that (see misplacesFilterBox).
   const W = width + pad * 2;
   const H = height + pad * 2;
   // Keep the bake under ~1M samples. The field is smooth, but the rim is a
@@ -401,7 +418,7 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
   }
 
   return Promise.all([map, zoomMap, rim, mask, smooth]).then(([map, zoomMap, rim, mask, smooth]) =>
-    assemble(W, H, box, magnify, reach, scale, shape, simple, fringe, map, zoomMap, rim, mask, smooth),
+    assemble(W, H, box, magnify, reach, scale, shape, simple, fringe, exact, map, zoomMap, rim, mask, smooth),
   );
 }
 
@@ -415,6 +432,7 @@ function assemble(
   shape: Required<GlassShape>,
   simple: boolean,
   fringe: boolean,
+  exact: boolean,
   map: string,
   zoomMap: string,
   rim: string,
@@ -431,15 +449,17 @@ function assemble(
     'filter',
     box
       ? { id, filterUnits: 'objectBoundingBox', primitiveUnits: 'objectBoundingBox', x: 0, y: 0, width: 1, height: 1, 'color-interpolation-filters': 'sRGB' }
-      : {
-          id,
-          // Generous region: the rim samples content from beyond the glass edge.
-          x: -0.25,
-          y: -0.25,
-          width: 1.5,
-          height: 1.5,
-          'color-interpolation-filters': 'sRGB',
-        },
+      : exact
+        ? { id, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', ...area, 'color-interpolation-filters': 'sRGB' }
+        : {
+            id,
+            // Generous region: the rim samples content from beyond the glass edge.
+            x: -0.25,
+            y: -0.25,
+            width: 1.5,
+            height: 1.5,
+            'color-interpolation-filters': 'sRGB',
+          },
   );
   filter.append(el('feImage', { href: map, ...area, preserveAspectRatio: 'none', result: 'field' }));
   let source = 'SourceGraphic';
@@ -569,15 +589,15 @@ function resolve(shape: GlassShape, width: number, height: number): Required<Gla
   };
 }
 
-export function glassFor(width: number, height: number, radius: number, shape: GlassShape = {}, pad = 0, simple = false, fringe = false, box = false): Promise<Baked> {
+export function glassFor(width: number, height: number, radius: number, shape: GlassShape = {}, pad = 0, simple = false, fringe = false, box = false, exact = false): Promise<Baked> {
   const w = Math.round(width);
   const h = Math.round(height);
   const r = Math.min(w / 2, h / 2, Math.max(0, radius));
   const full = resolve(shape, w, h);
-  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.strength, full.inset, full.stretch, pad, simple, fringe, box].join('|');
+  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.strength, full.inset, full.stretch, pad, simple, fringe, box, exact].join('|');
   let baked = cache.get(key);
   if (!baked) {
-    baked = bake(w, h, r, full, pad, simple, fringe, box);
+    baked = bake(w, h, r, full, pad, simple, fringe, box, exact);
     cache.set(key, baked);
   }
   return baked;
@@ -708,7 +728,10 @@ export function useRefraction(
     // Older WebKit can't filter a moving copy at all; its lenses show the copy
     // unbent instead.
     const tears = filtersTearWhileMoving();
-    const bendCopy = !!mirror && (shape.copy === 'refract' || !chromium) && !tears;
+    const inPx = misplacesFilterBox();
+    // A minifying lens (the switch knob) still lands off-centre there, bent
+    // either way, so it shows its copy unbent.
+    const bendCopy = !!mirror && (shape.copy === 'refract' || !chromium) && !tears && !(inPx && (shape.zoom ?? 1) < 1);
     let copyFilter = '';
     const applyCopyFilter = () => {
       const viewport = element.querySelector<HTMLElement>(':scope > .lg-mirror > .lg-mirror__viewport');
@@ -728,7 +751,7 @@ export function useRefraction(
       const mirrored = !live && !!mirror?.current;
       if (mirrored) {
         // The lens is a magnified copy of what's beneath, bent at its rim.
-        pad = Math.ceil(Math.min(width, height) * 0.45 + 6);
+        pad = inPx ? 0 : Math.ceil(Math.min(width, height) * 0.45 + 6);
         ({ zoom, zoomX } = resolve(shape, width, height));
         if (tears) {
           // Without a bent rim to carry it, magnification pushes the content
@@ -749,7 +772,9 @@ export function useRefraction(
         glassFor(width, height, radius, shape),
         // The copy is magnified by CSS; the filter only bends the rim and
         // fringes what it bends with colour.
-        mirrored && bendCopy ? glassFor(width, height, radius, { ...shape, zoom: 1, zoomX: 1 }, pad, false, true, !chromium) : none,
+        mirrored && bendCopy
+          ? glassFor(width, height, radius, { ...shape, zoom: 1, zoomX: 1 }, pad, false, true, !chromium && !inPx, inPx)
+          : none,
         // Behind a bent copy the backdrop only carries the bar's glass and
         // edges: the copy already magnifies the content, so the backdrop isn't
         // zoomed (that pushed the bar's edge into a ring inside the lens) and
