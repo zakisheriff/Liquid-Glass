@@ -7,6 +7,8 @@
   --lg-accent: #0088ff;
   --lg-green: #34c759;
   --lg-red: #ff383c;
+  /* Red text on an alert's grey buttons needs more contrast. */
+  --lg-alert-red: #d70015;
 
   /* Regular glass: bars, buttons, fields */
   --lg-fill: rgb(255 255 255 / 0.66);
@@ -62,6 +64,7 @@
   --lg-accent: #0091ff;
   --lg-green: #30d158;
   --lg-red: #ff4245;
+  --lg-alert-red: #ff6961;
   --lg-fill: rgb(44 44 48 / 0.5);
   --lg-fill-pressed: rgb(90 90 96 / 0.55);
   --lg-blur: 8px;
@@ -108,6 +111,7 @@
     --lg-accent: #0091ff;
     --lg-green: #30d158;
     --lg-red: #ff4245;
+    --lg-alert-red: #ff6961;
     --lg-fill: rgb(44 44 48 / 0.5);
     --lg-fill-pressed: rgb(90 90 96 / 0.55);
     --lg-blur: 8px;

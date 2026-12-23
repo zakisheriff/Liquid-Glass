@@ -16,6 +16,9 @@ export type { GlassInputProps } from './components/GlassInput';
 export { GlassSheet } from './components/GlassSheet';
 export type { GlassSheetProps } from './components/GlassSheet';
 
+export { GlassAlert } from './components/GlassAlert';
+export type { GlassAlertProps, GlassAlertAction } from './components/GlassAlert';
+
 export { GlassMenu } from './components/GlassMenu';
 export type { GlassMenuProps, GlassMenuItem } from './components/GlassMenu';
 

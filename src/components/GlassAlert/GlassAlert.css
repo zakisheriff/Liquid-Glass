@@ -1,0 +1,248 @@
+/* The dialog is a clear layer over the page. Its dimming is a child rather than
+   the ::backdrop, which iOS 26 Safari would paint its own bars black from. */
+.lg-alert {
+  box-sizing: border-box;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+  overflow: visible;
+  touch-action: none;
+}
+
+.lg-alert[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Kept inside an app preview instead of over the whole page. */
+.lg-alert--contained {
+  position: absolute;
+  z-index: 1000;
+}
+
+/* The alert only holds the focus so that no button looks chosen. */
+.lg-alert:focus,
+.lg-alert:focus-visible {
+  outline: none;
+}
+
+.lg-alert::backdrop {
+  background: transparent;
+}
+
+/* Dims straight away, so a tap is answered while the glass bakes. */
+.lg-alert__scrim {
+  position: absolute;
+  /* Runs on under Safari's see-through bars, so they dim with the page. */
+  inset: -200px 0;
+  background: rgb(0 0 0 / 0.32);
+  animation: lg-alert-appear 0.2s ease;
+}
+
+.lg-alert--contained > .lg-alert__scrim {
+  inset: 0;
+}
+
+.lg-alert__box {
+  position: relative;
+  width: min(320px, calc(100% - 48px));
+}
+
+/* Pulled, not scrolled: the browser leaves the drag to the alert. */
+.lg-alert__card {
+  touch-action: none;
+}
+
+.lg-alert__card[data-scrolls] {
+  touch-action: pan-y;
+}
+
+/* Held back for the moment its glass takes to bake. */
+.lg-alert:not([data-shown]) .lg-alert__card {
+  visibility: hidden;
+}
+
+.lg-alert[data-shown] > .lg-alert__box {
+  animation: lg-alert-grow 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+/* The card itself never fades: that would turn off its blur until the end.
+   Its glass, words and shadow fade instead. */
+.lg-alert[data-shown] .lg-alert__card::before {
+  animation: lg-alert-appear 0.12s ease;
+}
+
+.lg-alert[data-shown] .lg-alert__card,
+.lg-alert[data-shown] .lg-alert__content {
+  animation: lg-alert-lift 0.2s ease;
+}
+
+.lg-alert[data-shown] .lg-alert__content {
+  animation-name: lg-alert-appear;
+}
+
+.lg-alert[data-closing] {
+  pointer-events: none;
+}
+
+.lg-alert[data-closing] > .lg-alert__box {
+  animation: lg-alert-shrink 0.18s ease forwards;
+}
+
+.lg-alert[data-closing] > .lg-alert__scrim,
+.lg-alert[data-closing] .lg-alert__card::before,
+.lg-alert[data-closing] .lg-alert__content {
+  animation: lg-alert-disappear 0.18s ease forwards;
+}
+
+.lg-alert[data-closing] .lg-alert__card {
+  animation: lg-alert-drop 0.18s ease forwards;
+}
+
+.lg-alert__content {
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  padding: 22px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+  text-align: start;
+}
+
+.lg-alert__title {
+  display: -webkit-box;
+  margin: 0;
+  padding: 0 14px;
+  overflow: hidden;
+  color: inherit;
+  font: 600 17px/1.3 var(--lg-font);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lg-alert__message {
+  margin: -4px 0 0;
+  padding: 0 14px 12px;
+  color: color-mix(in srgb, var(--lg-fg) 72%, transparent);
+  font: 400 16px/1.35 var(--lg-font);
+  overflow-wrap: anywhere;
+}
+
+/* Without a message, the title keeps its distance from the buttons. */
+.lg-alert__title + .lg-alert__actions {
+  margin-top: 8px;
+}
+
+.lg-alert__extra {
+  padding-bottom: 8px;
+}
+
+/* Two buttons share a row until a label needs more room, then each gets its own. */
+.lg-alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lg-alert__action {
+  box-sizing: border-box;
+  flex: 1 1 calc(50% - 4px);
+  height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--lg-fg) 9%, transparent);
+  color: inherit;
+  font: 500 17px/1 var(--lg-font);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+.lg-alert__actions[data-stacked] > .lg-alert__action {
+  flex-basis: 100%;
+}
+
+.lg-alert__action:active {
+  background: color-mix(in srgb, var(--lg-fg) 16%, transparent);
+}
+
+@media (hover: hover) {
+  .lg-alert__action:hover {
+    background: color-mix(in srgb, var(--lg-fg) 16%, transparent);
+  }
+}
+
+.lg-alert__action:focus-visible {
+  outline: 3px solid var(--lg-ring);
+  outline-offset: 1px;
+}
+
+.lg-alert__action[data-role='destructive'] {
+  color: var(--lg-alert-red);
+}
+
+.lg-alert__action:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@keyframes lg-alert-grow {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes lg-alert-shrink {
+  to {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes lg-alert-lift {
+  from {
+    box-shadow: none;
+  }
+}
+
+@keyframes lg-alert-drop {
+  to {
+    box-shadow: none;
+  }
+}
+
+@keyframes lg-alert-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lg-alert-disappear {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-alert[data-shown] > .lg-alert__box,
+  .lg-alert[data-closing] > .lg-alert__box {
+    animation-name: none;
+  }
+}

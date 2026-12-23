@@ -3,7 +3,7 @@
  * and stretches toward a drag like a droplet held by surface tension, lights
  * up where it's touched, then lets go with a soft jelly wobble.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { SPRINGS, createSpring, rubberband, springFrom } from './spring';
 import { guardSelection } from './selection';
 
@@ -18,11 +18,16 @@ export interface PressOptions {
   lean?: number;
   /** Max anisotropic stretch while dragging (0.1 = 10%). */
   stretch?: number;
+  /** Touches that start on these are left alone, such as a field inside a panel. */
+  ignore?: (target: Element) => boolean;
   disabled?: boolean;
 }
 
 export function usePress(ref: React.RefObject<HTMLElement | null>, options: PressOptions = {}) {
-  const { grow, lean = 10, stretch = 0.2, disabled = false } = options;
+  const { grow, lean = 10, stretch = 0.2, ignore, disabled = false } = options;
+
+  const ignoreRef = useRef(ignore);
+  ignoreRef.current = ignore;
 
   useEffect(() => {
     const el = ref.current;
@@ -94,6 +99,7 @@ export function usePress(ref: React.RefObject<HTMLElement | null>, options: Pres
     const down = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0 || pointer) return;
       if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
+      if (ignoreRef.current?.(event.target as Element)) return;
       const box = el.getBoundingClientRect();
       const w = el.offsetWidth || 1;
       const h = el.offsetHeight || 1;
