@@ -529,12 +529,13 @@ function drawText(
   lang: string | undefined,
   isVisible: (rect: DOMRect) => boolean,
   range: Range,
+  seen: (rect: DOMRect) => DOMRect = (rect) => rect,
 ): DOMRect[] | undefined {
   const raw = node.textContent ?? ''
   let text = raw.replace(/\s+/g, ' ').trim()
   if (!text) return
   range.selectNodeContents(node)
-  const lines = [...range.getClientRects()].filter((rect) => rect.width > 0.5)
+  const lines = [...range.getClientRects()].map(seen).filter((rect) => rect.width > 0.5)
   // No line of it shows: its font is not set up and nothing is measured.
   if (!lines.some(isVisible)) return
   // The page shows the transformed text. Upper and lower case follow the page's
@@ -922,6 +923,12 @@ export type DomSnapshotOptions = {
    * is pinned to the viewport is no part of the page around, and would be left behind by a scroll.
    */
   pinnedIn?: { left: number; top: number; right: number; bottom: number }
+  /**
+   * CHANGED: how much a transform on an ancestor scales the glass on screen (default 1). Boxes are
+   * measured scaled, font sizes and corners are not: all are painted at the glass's own size. The
+   * other rectangles of these options are then viewport px divided by `scale`.
+   */
+  scale?: number
   /** Return true to leave an element and everything inside it out. */
   skip?: (element: Element) => boolean
   /** CHANGED: elements whose absolutely placed ::before and ::after backgrounds are painted too. */
@@ -1009,7 +1016,8 @@ export function textBehind(host: Element) {
 let probe: HTMLCanvasElement | undefined
 
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
-  const { origin, region, pinnedIn, skip, pseudo, onStale, cacheKey = document.documentElement.className, found } = options
+  const { origin, region, pinnedIn, skip, pseudo, onStale, cacheKey = document.documentElement.className, found, scale = 1 } = options
+  const seen = (rect: DOMRect) => (scale === 1 ? rect : new DOMRect(rect.left / scale, rect.top / scale, rect.width / scale, rect.height / scale))
   const originX = origin.left
   const originY = origin.top
   const deferred: { element: Element; opacity: number }[] = []
@@ -1053,7 +1061,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
         let rect: DOMRect | undefined
         const position = childStyle.position
         if (position !== 'fixed' && position !== 'sticky' && childStyle.display !== 'contents') {
-          rect = node.getBoundingClientRect()
+          rect = seen(node.getBoundingClientRect())
           if (isEmpty(rect) || !intersects(rect)) continue
         }
         const [layer, z] = layerOf(childStyle, inFlexOrGrid)
@@ -1065,7 +1073,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
         if (childStyle) walk(node as Element, opacity, false, childStyle, rect)
         else if (node.nodeType === Node.TEXT_NODE) {
           ctx.globalAlpha = opacity
-          const lines = drawText(ctx, node as Text, style, originX, originY, lang, intersects, range)
+          const lines = drawText(ctx, node as Text, style, originX, originY, lang, intersects, range, seen)
           const area = found?.within
           if (area && !found.text && lines && isVisibleColor(style.color)) found.text = lines.some((l) => Math.min(l.right, area.right) - Math.max(l.left, area.left) > TEXT_IN && Math.min(l.bottom, area.bottom) - Math.max(l.top, area.top) > TEXT_IN)
         }
@@ -1076,7 +1084,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       return
     }
     // (Nothing on the page moves during a walk: a box measured among its siblings is still right.)
-    const rect = measured ?? element.getBoundingClientRect()
+    const rect = measured ?? seen(element.getBoundingClientRect())
     // Screen-reader-only text (a 1 px square) and empty boxes are not painted, a hairline is;
     // nothing outside the region is visited.
     if (isEmpty(rect) || !intersects(rect)) return
@@ -1146,7 +1154,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
         bounds.h = Math.min(box.y + box.h, region.bottom - originY) - bounds.y
       }
       // A fixed background is laid out in the viewport, whatever the element's box.
-      const area: Box = style.backgroundAttachment.includes('fixed') ? { x: -originX, y: -originY, w: innerWidth, h: innerHeight } : box
+      const area: Box = style.backgroundAttachment.includes('fixed') ? { x: -originX, y: -originY, w: innerWidth / scale, h: innerHeight / scale } : box
       ctx.save()
       ctx.beginPath()
       ctx.roundRect(box.x, box.y, box.w, box.h, rounded())
@@ -1231,7 +1239,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     // line shows its own stretch of the fill and the border, and only the two ends are closed (with
     // `box-decoration-break: clone` each line is a whole box). `rect` is the box around all of them,
     // and holds what stands before the box on its first line and after it on its last.
-    const lines = inline ? element.getClientRects() : undefined
+    const lines = inline ? [...element.getClientRects()].map(seen) : undefined
     if (lines && lines.length > 1) {
       const whole = (style.boxDecorationBreak || style.getPropertyValue('-webkit-box-decoration-break')) === 'clone'
       const rtl = style.direction === 'rtl'
@@ -1293,7 +1301,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   walk(root, 1)
   for (let i = 0; i < deferred.length; i++) {
     if (pinnedIn) {
-      const rect = deferred[i].element.getBoundingClientRect()
+      const rect = seen(deferred[i].element.getBoundingClientRect())
       if (!(rect.right > pinnedIn.left && rect.left < pinnedIn.right && rect.bottom > pinnedIn.top && rect.top < pinnedIn.bottom)) continue
     }
     walk(deferred[i].element, deferred[i].opacity, true)
@@ -1310,7 +1318,7 @@ export function drawAround(
   root: Element,
   box: { left: number; top: number; width: number; height: number },
   reach: number,
-  options: Pick<DomSnapshotOptions, 'skip' | 'onStale' | 'pseudo' | 'backdropColors'>,
+  options: Pick<DomSnapshotOptions, 'skip' | 'onStale' | 'pseudo' | 'backdropColors' | 'scale'>,
 ) {
   drawDom(ctx, root, {
     ...options,

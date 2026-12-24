@@ -162,6 +162,14 @@ function paintGlow(ctx: CanvasRenderingContext2D, plate: HTMLElement, x: number,
   ctx.restore();
 }
 
+/** How much a transform on an ancestor scales the bar on screen (its own swell is not one), and its box at its own size. */
+function measure(host: HTMLElement) {
+  const box = host.getBoundingClientRect();
+  const drawn = box.width / Math.max(1, host.offsetWidth);
+  const scale = drawn > 0 && Math.abs(drawn - 1) > 0.1 ? drawn : 1;
+  return { box, scale, left: box.left / scale, top: box.top / scale, width: box.width / scale, height: box.height / scale };
+}
+
 /**
  * `true` once the engine draws this bar's lens. `frame` receives the lens from
  * lensTrack on every step of its springs, and says whether it is on screen yet.
@@ -208,8 +216,21 @@ export function useGlassLens(
     // The page behind can be mid-transition (a colour that fades as the tab
     // changes): the picture is retaken until it settles.
     let changing = false;
+    // A theme switched under a lens that is still up changes the bar's colours at once.
+    const looks = () => {
+      const own = getComputedStyle(host);
+      return `${own.color}|${own.getPropertyValue('--lg-bend-ease')}|${own.getPropertyValue('--lg-fill')}`;
+    };
+    let look = '';
     const follow = () => {
       const own = plate ?? host;
+      const next = looks();
+      if (next !== look) {
+        look = next;
+        page.stale = items.stale = true;
+        view.repaint = true;
+        if (select) pill.color = getComputedStyle(select).backgroundColor;
+      }
       const box = host.getBoundingClientRect();
       const moves = !!document.getAnimations && document.getAnimations().some((animation) => {
         const target = animation.playState === 'running' && (animation.effect as KeyframeEffect | null)?.target;
@@ -229,7 +250,7 @@ export function useGlassLens(
       dark = style.getPropertyValue('--lg-bend-ease').trim() === '1';
       const [r, g, b] = engine.resolveColor(surfaceColorOf(host.parentElement));
       surface = [r, g, b];
-      const box = host.getBoundingClientRect();
+      const box = measure(host);
       const x = PAD.x + ROOM;
       const y = PAD.bottom + ROOM;
       const w = host.offsetWidth + 2 * x;
@@ -242,6 +263,7 @@ export function useGlassLens(
       drawDom(pc, document.body, {
         origin: { left, top },
         region: { left, top, right: left + w, bottom: top + h },
+        scale: box.scale,
         // (A card's edge light is only its rim: pictured, it would colour the whole card.)
         skip: (el) => el.classList.contains('lg-card__light') || (el.parentElement === host && !el.classList.contains('lg-track__glass')),
         pseudo: (el) => el !== host && el.contains(host),
@@ -287,7 +309,8 @@ export function useGlassLens(
         const lift = clamp(now.lift, 1e-4, 1);
         const width = host.offsetWidth;
         const height = host.offsetHeight;
-        const box = host.getBoundingClientRect();
+        const own = measure(host);
+        const { box } = own;
         return {
           left: -PAD.x,
           top: -PAD.top,
@@ -347,10 +370,11 @@ export function useGlassLens(
           reflection: {
             height,
             paint: (around, reach) =>
-              drawAround(around, document.body, { left: box.left - PAD.x, top: box.top - PAD.top, width: width + 2 * PAD.x, height: height + PAD.top + PAD.bottom }, reach, {
+              drawAround(around, document.body, { left: own.left - PAD.x, top: own.top - PAD.top, width: width + 2 * PAD.x, height: height + PAD.top + PAD.bottom }, reach, {
                 skip: (el) => el === surfaceCanvas || el.classList.contains('lg-card__light'),
                 pseudo: (el) => el !== host && el.contains(host),
                 backdropColors: false,
+                scale: own.scale,
                 onStale: again,
               }),
           },
