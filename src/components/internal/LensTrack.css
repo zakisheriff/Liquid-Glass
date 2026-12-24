@@ -184,6 +184,58 @@
   transform: none;
 }
 
+/* The bar's shadow is its own layer, so cutting the glass never cuts it. */
+.lg-track:is(.lg-track--tabbar, .lg-track--segmented) > .lg-track__glass.lg-glass {
+  box-shadow: inset 0 0 0 0.5px var(--lg-edge);
+}
+
+.lg-track:is(.lg-track--tabbar, .lg-track--segmented):not([data-lg-copy])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--lg-glass-shadow, var(--lg-shadow));
+  pointer-events: none;
+}
+
+/* Inside a glass shell the shell already casts it. */
+.lg-glass--host > .lg-track.lg-track:not([data-lg-copy])::before {
+  display: none;
+}
+
+/* A shell's outline sits on the layer that is cut, or it would run straight on
+   through the lens. */
+.lg-glass--host.lg-glass:has(> .lg-track:is(.lg-track--tabbar, .lg-track--segmented):only-child) {
+  box-shadow: var(--lg-glass-shadow, var(--lg-shadow));
+}
+
+.lg-glass--host.lg-glass:has(> .lg-track:is(.lg-track--tabbar, .lg-track--segmented):only-child)::before {
+  box-shadow: inset 0 0 0 0.5px var(--lg-edge);
+}
+
+/* Where the lens lies the bar's edge bends in (createCut writes these). */
+.lg-track:is(.lg-track--tabbar, .lg-track--segmented)[data-lifted]:not([data-lg-copy]) > .lg-track__glass,
+.lg-glass--host:has(> .lg-track[data-lifted]:only-child)::before {
+  clip-path: var(--lg-bar-cut, none);
+  mask: var(--lg-bar-mask, none);
+}
+
+/* Its tinted icons split into the same bright cyan and pink in dark mode; only
+   white text needs the dark ground. */
+.lg-track--tabbar > .lg-track__lens .lg-mirror__viewport {
+  --lg-copy-on-dark: initial;
+}
+
+/* A clear drop: a hairline round it and a soft shadow. On dark glass there is no
+   wash at all, or the lens reads as a grey patch on the bar. */
+.lg-track:is(.lg-track--tabbar, .lg-track--segmented) > .lg-track__lens.lg-glass {
+  --lg-selection-lens-fill: var(--lg-clear-lens-fill, rgb(255 255 255 / 0.09));
+  box-shadow:
+    0 calc(var(--lg-lift) * 6px) calc(var(--lg-lift) * 16px) rgb(0 0 0 / calc(var(--lg-lift) * 0.12)),
+    0 0 0 0.5px rgb(0 0 0 / calc(var(--lg-lift) * 0.22)),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--lg-selection-lens-edge) calc(var(--lg-lift) * 100%), transparent);
+}
+
 /* The label's line box leaves empty space under its letters, so an icon over
    a label sits low when the boxes are centred: lift it to centre the ink. */
 .lg-track--tabbar:not(.lg-track--labels-only, .lg-track--icons-only) .lg-track__item {
@@ -330,5 +382,25 @@
 }
 
 .lg-track:not([data-lifted]) .lg-track__lens > .lg-mirror {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Drawn lens (glassLens.ts)                                          */
+/* ------------------------------------------------------------------ */
+
+.lg-track__canvas {
+  position: absolute;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  max-width: none;
+  opacity: 0;
+  pointer-events: none;
+  /* Read by glassLens: the colour of everything seen in the lens. */
+  color: var(--lg-track-active, var(--lg-accent));
+}
+
+.lg-track[data-lg-drawn] > .lg-track__lens {
   visibility: hidden;
 }

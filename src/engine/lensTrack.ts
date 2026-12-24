@@ -10,6 +10,8 @@ import { useEffect, useRef } from 'react';
 import { guardSelection } from './selection';
 import { SPRINGS, clamp, createJelly, createSpring, rubberband, springFrom } from './spring';
 import { haptic } from './haptics';
+import { bentEdge, createCut } from './bentEdge';
+import type { LensFrame } from './glassLens';
 
 /** Finger-following feel for the bar's pull, as on buttons. */
 const FOLLOW = springFrom(0.2, 0.82);
@@ -46,6 +48,10 @@ export interface LensTrackOptions {
    * its clear glass.
    */
   copied?: boolean;
+  /** Draws the lens (glassLens): it is told where the lens is on each step. */
+  frame?: React.RefObject<((frame: LensFrame) => boolean) | null>;
+  /** Bend the bar's own edge where the lens covers it. */
+  bendBar?: boolean;
   /** How much the whole bar swells while touched (px on its long side). */
   swell: number;
   /** Whether a vertical drag stretches the bar toward the finger. Off for a
@@ -75,6 +81,10 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
     const parent = bar.parentElement;
     const shell = parent?.classList.contains('lg-glass') && parent.childElementCount === 1 ? parent : bar;
 
+    // The glass the lens bends: the bar's own, or that of its shell.
+    const plate = shell === bar ? glass : shell;
+    const edge = createCut(plate);
+
     let slot = 0;
     // The resting pill fills its slot, unless `--lg-pill-w` makes it narrower
     // or `--lg-pill-grow` lets it reach past the slot into its neighbours.
@@ -87,6 +97,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
     // curves and a pixel-sharp baked rim, never a stretched bitmap.
     let W = 0;
     let H = 0;
+    let ease = false;
     const state = { x: 0, lift: 0, swell: 0, squash: 0, pull: 0 };
     let current = latest.current.index;
     let gesture: {
@@ -114,6 +125,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       const style = getComputedStyle(bar);
       pad = parseFloat(style.paddingLeft) || 0;
       padY = parseFloat(style.paddingTop) || 0;
+      ease = style.getPropertyValue('--lg-bend-ease').trim() === '1';
       slot = (bar.clientWidth - pad - (parseFloat(style.paddingRight) || 0)) / latest.current.count;
       pill = Math.min(slot, parseFloat(style.getPropertyValue('--lg-pill-w')) || slot) + (parseFloat(style.getPropertyValue('--lg-pill-grow')) || 0);
       height = bar.clientHeight - padY - (parseFloat(style.paddingBottom) || 0);
@@ -181,6 +193,12 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       shell.style.translate = `0px ${pull / 2}px`;
       lens.style.setProperty('--lg-lift', String(clamp(lift, 0, 1)));
       bar.style.setProperty('--lg-lift', String(clamp(lift, 0, 1)));
+      const shown = latest.current.frame?.current?.({ cx: pad + x + slot / 2, cy: padY + height / 2, w: W * kx, h: H * ky, lift });
+      // Seen through the lens the bar's own edge bends in, curling away at
+      // both sides: its glass is cut back to that outline.
+      edge.set(latest.current.bendBar && lift > 0.05
+        ? bentEdge(plate.offsetWidth, plate.offsetHeight, pad + x + slot / 2, (W * kx) / 2, (H * ky) / 2, (H * kx) / 2, clamp(lift, 0, 1), ease)
+        : '');
       // Paint a true capsule over each original glyph. A single horizontal
       // gradient turns an icon blue in a rectangular strip before the curved
       // end reaches it. Account for the filter's source magnification too.
@@ -225,7 +243,9 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
         const from = x + slot / 2 - half - glyph.x;
         const to = x + slot / 2 + half - glyph.x;
         const normal = 'var(--lg-track-idle, var(--lg-fg))';
-        const active = 'var(--lg-track-active, var(--lg-accent))';
+        // A drawn lens covers what it tints, a frame behind on a fast drag: the
+        // real glyphs stay plain, or they would turn colour just ahead of it.
+        const active = shown && lift > 0.35 ? 'transparent' : 'var(--lg-track-active, var(--lg-accent))';
         const coverage = clamp((Math.min(glyph.width, to) - Math.max(0, from)) / Math.max(1, glyph.width), 0, 1);
         const scale = 1 + clamp(lift, 0, 1) * coverage * (glyph.label ? 0.035 : 0.08);
         const cx = (x + slot / 2 - glyph.x - glyph.width / 2) / scale + glyph.width / 2;
@@ -486,6 +506,7 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       clearTimeout(dropTimer);
       api.current = null;
       [x, lift, swell, pullY, jelly].forEach((s) => s.stop());
+      edge.stop();
       shell.style.removeProperty('scale');
       shell.style.removeProperty('translate');
       unguard();

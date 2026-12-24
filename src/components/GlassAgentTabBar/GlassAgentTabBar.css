@@ -119,6 +119,8 @@ button.lg-agent__glyph {
 }
 
 .lg-agent__entry input {
+  /* A drag pulls the glass or moves the caret; it never scrolls the page. */
+  touch-action: none;
   width: 100%;
   height: 100%;
   margin: 0;

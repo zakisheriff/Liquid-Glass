@@ -48,6 +48,14 @@ export interface GlassShape {
    */
   stretch?: number;
   /**
+   * The lifted lens of a tab bar: what the rim covers is read from far inside
+   * and curls back on itself, and its three colours bend apart, so an icon
+   * under the edge swirls and breaks into cyan and magenta. Copied lenses
+   * only; replaces `bezel`, `stretch` and the default fringe. A number is how
+   * much the copy beneath is already magnified.
+   */
+  curl?: boolean | number;
+  /**
    * Margin (px) along the top and bottom of a lens that stays clear and
    * unbent, e.g. where a tab-bar lens rises past its bar: only the part over
    * the bar refracts, so the bar's edge isn't pulled into a second outline.
@@ -71,6 +79,8 @@ export interface GlassShape {
 
 interface Baked {
   filter: string;
+  /** The same bend for a dark bar, when that differs (`curl`). */
+  dark: string;
   rim: string;
   /** Exact shape alpha (CSS mask for non-filter lenses): a crisp rim, like real glass. */
   inner: string;
@@ -100,13 +110,13 @@ function encode(canvas: HTMLCanvasElement): Promise<string> {
 let defs: SVGDefsElement | null = null;
 let counter = 0;
 
-function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>) {
+export function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>) {
   const node = document.createElementNS(SVG_NS, name);
   for (const key in attrs) node.setAttribute(key, String(attrs[key]));
   return node;
 }
 
-function container(): SVGDefsElement {
+export function container(): SVGDefsElement {
   if (defs?.isConnected) return defs;
   const root = el('svg', { width: 0, height: 0, 'aria-hidden': 'true', 'data-liquid-glass-defs': '' });
   root.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
@@ -176,6 +186,67 @@ function bevelProfile(bezel: number, thickness: number, ior: number) {
   };
 }
 
+/**
+ * How the lens of a tab bar bends what lies on the bar, `d` px inside its rim.
+ * The law and its numbers are those of github.com/unzoid/liquid-glass (MIT,
+ * see THIRD_PARTY_NOTICES.md).
+ */
+function curlPull(d: number, short: number) {
+  const falloff = (within: number, band: number) => {
+    const t = clamp(within / band, 0, 1);
+    return 1 - Math.sqrt(t * (2 - t));
+  };
+  const body = 0.2 * short * falloff(d, 0.16 * short);
+  return body + 17.5 * falloff(d + body, 11.2);
+}
+
+/** Colour parts within this many px of a curling rim. */
+const CURL_SPLIT = 14;
+
+/** The curl is strongest at the rim and gone this deep (px)... */
+const CURL_DEEP = 8;
+/** ...and from there to here the image is drawn in to make room for the edge. */
+const CURL_REACH = 26;
+
+/**
+ * Magnified and curled, the image would skip the strip just under the rim: an
+ * icon the lens half covers would vanish there. This looks back out by what
+ * was skipped (sideways only), so an icon shows as the lens slides over it. It
+ * stops a little short of all of it: any more squeezes what's in the middle.
+ * `room` is how far past the rim there is anything to read.
+ */
+function curlReach(d: number, x: number, pull: number, zoom: number, room: number) {
+  if (d <= 0 || d >= CURL_REACH) return 0;
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const fade = d < CURL_DEEP ? smooth(d / CURL_DEEP) : 1 - smooth((d - CURL_DEEP) / (CURL_REACH - CURL_DEEP));
+  return Math.min((Math.abs(x) * (zoom - 1) + CURL_DEEP - 1) * 0.65 * fade, Math.max(0, d + pull + room));
+}
+
+/** Where a curling lens reads the ray `ray` (1 red, 0 green, -1 blue) for a
+ *  point, relative to that point. */
+function curlRay(px: number, py: number, hw: number, hh: number, ray: number, dispersion: number, zoom: number, room: number): [number, number] {
+  const r = Math.min(hw, hh);
+  const field = (x: number, y: number) => {
+    const vx = x - clamp(x, r - hw, hw - r);
+    const vy = y - clamp(y, r - hh, hh - r);
+    const l = Math.hypot(vx, vy);
+    return l > 1e-4 ? [vx / l, vy / l, r - l] : [0, -1, r];
+  };
+  const [nx, ny, d] = field(px, py);
+  if (d < 0) return [0, 0];
+  let ox = 0;
+  let oy = 0;
+  if (ray && d < CURL_SPLIT) {
+    // Red and blue see the lens from a little to either side.
+    const k = ray * dispersion * 2.33 * (1 - d / CURL_SPLIT) * ((2 * r) / 57);
+    ox = (-0.2588 * nx + 0.9659 * ny) * k;
+    oy = (0.9659 * nx + 0.2588 * ny) * k;
+  }
+  const [mx, my, e] = field(px + ox, py + oy);
+  const pull = e > 0 ? curlPull(e, 2 * r) : 0;
+  return [ox - mx * pull + mx * Math.abs(mx) * curlReach(e, px, pull, zoom, room), oy - my * pull];
+}
+
 /** Sets every pixel of `image` to one colour, a word at a time. */
 function fillPixels(image: ImageData, r: number, g: number, b: number, a: number) {
   const word = new Uint32Array(new Uint8ClampedArray([r, g, b, a]).buffer)[0];
@@ -223,6 +294,9 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
   const zone = new Float32Array(lens && !simple ? cw * ch : 0);
   // Pixels outside the settled interior: the only ones whose outputs vary.
   // Every pass below fills the interior in one go and visits just these.
+  // A curling lens bends red and blue along fields of their own.
+  const rays = shape.curl && fringe && !simple ? [1, -1].map((ray) => ({ ray, dx: new Float32Array(cw * ch), dy: new Float32Array(cw * ch) })) : [];
+  const swollen = Number(shape.curl) || 1;
   const outer = new Int32Array(cw * ch);
   let edges = 0;
   let max = 0.0001;
@@ -245,7 +319,7 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
   // fully inside, outside the softening zone, and the rim's glow has decayed
   // to nothing. Large surfaces are mostly interior, so this skips most of
   // the per-pixel maths.
-  const flat = simple && magnify ? Infinity : Math.max(shape.bezel * 1.7, 5);
+  const flat = simple && magnify ? Infinity : Math.max(shape.bezel * 1.7, 5, rays.length ? CURL_REACH + 1 : 0);
 
   for (let y = 0; y < ch; y++) {
     for (let x = 0; x < cw; x++) {
@@ -292,6 +366,17 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
       // splits only where the glass actually curves.
       let vx = nx * s;
       let vy = ny * s;
+      if (rays.length) {
+        [vx, vy] = curlRay(px, py, hw, hh, 0, 0, swollen, pad);
+        for (const other of rays) {
+          const [rx, ry] = curlRay(px, py, hw, hh, other.ray, shape.dispersion, swollen, pad);
+          other.dx[i] = rx;
+          other.dy[i] = ry;
+          maxX = Math.max(maxX, Math.abs(rx));
+          maxY = Math.max(maxY, Math.abs(ry));
+          max = Math.max(max, maxX, maxY);
+        }
+      }
       if (simple && magnify) {
         vx -= px * magnify * band(py);
         vy -= py * magnify * band(py);
@@ -333,18 +418,22 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
   const scale = box ? 2 * Math.max(maxX / W, maxY / H) : max * 2;
   const spanX = box ? (scale * W) / 2 : max;
   const spanY = box ? (scale * H) / 2 : max;
-  const field = ctx.createImageData(cw, ch);
-  fillPixels(field, 128, 128, 128, 255);
-  for (let e = 0; e < edges; e++) {
-    const i = outer[e];
-    const o = i * 4;
-    field.data[o] = Math.round(127.5 + (dx[i] / spanX) * 127.5);
-    field.data[o + 1] = Math.round(127.5 + (dy[i] / spanY) * 127.5);
-    field.data[o + 2] = 128;
-    field.data[o + 3] = 255;
-  }
-  ctx.putImageData(field, 0, 0);
-  const map = encode(canvas);
+  const encodeField = (fx: Float32Array, fy: Float32Array) => {
+    const field = ctx.createImageData(cw, ch);
+    fillPixels(field, 128, 128, 128, 255);
+    for (let e = 0; e < edges; e++) {
+      const i = outer[e];
+      const o = i * 4;
+      field.data[o] = Math.round(127.5 + (fx[i] / spanX) * 127.5);
+      field.data[o + 1] = Math.round(127.5 + (fy[i] / spanY) * 127.5);
+      field.data[o + 2] = 128;
+      field.data[o + 3] = 255;
+    }
+    ctx.putImageData(field, 0, 0);
+    return encode(canvas);
+  };
+  const map = encodeField(dx, dy);
+  const rayMaps = Promise.all(rays.map((ray) => encodeField(ray.dx, ray.dy)));
 
   const reach = Math.max(W, H) / 2;
   let zoomMap: Promise<string> = Promise.resolve('');
@@ -417,9 +506,11 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
     smooth = encode(canvas);
   }
 
-  return Promise.all([map, zoomMap, rim, mask, smooth]).then(([map, zoomMap, rim, mask, smooth]) =>
-    assemble(W, H, box, magnify, reach, scale, shape, simple, fringe, exact, map, zoomMap, rim, mask, smooth),
-  );
+  return Promise.all([map, zoomMap, rim, mask, smooth, rayMaps]).then(([map, zoomMap, rim, mask, smooth, rayMaps]) => {
+    const build = (ground: string) => assemble(W, H, box, magnify, reach, scale, shape, simple, fringe, exact, map, zoomMap, rim, mask, smooth, rayMaps, ground);
+    const baked = build('#fff');
+    return rayMaps.length ? { ...baked, dark: build('#333').filter } : baked;
+  });
 }
 
 function assemble(
@@ -438,6 +529,8 @@ function assemble(
   rim: string,
   mask: string,
   smooth: string,
+  rayMaps: string[],
+  ground: string,
 ): Baked {
   const id = `lg-refract-${++counter}`;
   // Chromium (backdrop filters): primitive units in px, so displacement
@@ -478,7 +571,35 @@ function assemble(
     source = 'magnified';
   }
 
-  if (shape.dispersion > 0 && !simple && fringe) {
+  if (rayMaps.length) {
+    // Each colour of light has its own bend. The copy is see-through, so a
+    // ray that misses a glyph has to carry the bar's own light instead: each
+    // is laid on that ground, reduced to its channel and summed, then cut to
+    // where any of the rays met something.
+    const fields = ['field', 'field-r', 'field-b'];
+    rayMaps.forEach((href, i) => filter.append(el('feImage', { href, ...area, preserveAspectRatio: 'none', result: fields[i + 1] })));
+    filter.append(el('feFlood', { ...area, 'flood-color': ground, result: 'ground' }));
+    const channels = [
+      ['r', 'field-r', '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1'],
+      ['g', 'field', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1'],
+      ['b', 'field-b', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 0 1'],
+    ];
+    for (const [name, field, values] of channels) {
+      filter.append(
+        el('feDisplacementMap', { in: source, in2: field, scale, xChannelSelector: 'R', yChannelSelector: 'G', result: `${name}-ray` }),
+        el('feComposite', { in: `${name}-ray`, in2: 'ground', operator: 'over', result: `${name}-lit` }),
+        el('feColorMatrix', { in: `${name}-lit`, type: 'matrix', values, result: name }),
+      );
+    }
+    const met = el('feMerge', { result: 'met' });
+    for (const [name] of channels) met.append(el('feMergeNode', { in: `${name}-ray` }));
+    filter.append(
+      el('feComposite', { in: 'r', in2: 'g', operator: 'arithmetic', k2: 1, k3: 1, result: 'rg' }),
+      el('feComposite', { in: 'rg', in2: 'b', operator: 'arithmetic', k2: 1, k3: 1, result: 'light' }),
+      met,
+      el('feComposite', { in: 'light', in2: 'met', operator: 'in', result: 'bent' }),
+    );
+  } else if (shape.dispersion > 0 && !simple && fringe) {
     // A transparent copy (glyphs, a track) can't be split by summing three
     // single-channel images: where their alphas overlap the sum saturates and
     // the glyph edges go grey. Instead the green ray is the image, and only
@@ -545,7 +666,7 @@ function assemble(
     );
   }
   let out = 'bent';
-  const soften = shape.stretch > 0 ? 1.1 : 0.65;
+  const soften = rayMaps.length ? 0.45 : shape.stretch > 0 ? 1.1 : 0.65;
   if (smooth) {
     // Blend a slightly softened copy in across the rim only.
     filter.append(
@@ -554,7 +675,8 @@ function assemble(
       el('feGaussianBlur', { in: 'bent', stdDeviation: box ? `${soften / W} ${soften / H}` : soften, result: 'bent-soft' }),
       el('feImage', { href: smooth, ...area, preserveAspectRatio: 'none', result: 'rim-zone' }),
       el('feComposite', { in: 'bent-soft', in2: 'rim-zone', operator: 'in', result: 'rim-soft' }),
-      el('feComposite', { in: 'bent', in2: 'rim-zone', operator: 'out', result: 'core' }),
+      // Past a curling rim the colours meet again: the plain image, untinted.
+      el('feComposite', { in: rayMaps.length ? 'g-ray' : 'bent', in2: 'rim-zone', operator: 'out', result: 'core' }),
       el('feComposite', { in: 'rim-soft', in2: 'core', operator: 'arithmetic', k2: 1, k3: 1, result: 'smoothed' }),
     );
     out = 'smoothed';
@@ -565,7 +687,7 @@ function assemble(
   );
 
   container().append(filter);
-  return { filter: `url(#${id})`, rim: `url("${rim}")`, inner: `url("${mask}")` };
+  return { filter: `url(#${id})`, dark: `url(#${id})`, rim: `url("${rim}")`, inner: `url("${mask}")` };
 }
 
 function resolve(shape: GlassShape, width: number, height: number): Required<GlassShape> {
@@ -584,6 +706,7 @@ function resolve(shape: GlassShape, width: number, height: number): Required<Gla
     strength: shape.strength ?? 1,
     inset: shape.inset ?? 0,
     stretch: shape.stretch ?? 0,
+    curl: shape.curl ?? false,
     copy: shape.copy ?? false,
     copyOnly: shape.copyOnly ?? false,
   };
@@ -594,7 +717,7 @@ export function glassFor(width: number, height: number, radius: number, shape: G
   const h = Math.round(height);
   const r = Math.min(w / 2, h / 2, Math.max(0, radius));
   const full = resolve(shape, w, h);
-  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.strength, full.inset, full.stretch, pad, simple, fringe, box, exact].join('|');
+  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.strength, full.inset, full.stretch, full.curl, pad, simple, fringe, box, exact].join('|');
   let baked = cache.get(key);
   if (!baked) {
     baked = bake(w, h, r, full, pad, simple, fringe, box, exact);
@@ -733,9 +856,14 @@ export function useRefraction(
     // either way, so it shows its copy unbent.
     const bendCopy = !!mirror && (shape.copy === 'refract' || !chromium) && !tears && !(inPx && (shape.zoom ?? 1) < 1);
     let copyFilter = '';
+    let copyDark = '';
     const applyCopyFilter = () => {
       const viewport = element.querySelector<HTMLElement>(':scope > .lg-mirror > .lg-mirror__viewport');
-      if (viewport && copyFilter) viewport.style.filter = copyFilter;
+      if (!viewport || !copyFilter) return;
+      if (copyDark !== copyFilter) {
+        viewport.style.setProperty('--lg-copy-dark', copyDark);
+        viewport.style.filter = `var(--lg-copy-on-dark, ${copyFilter})`;
+      } else viewport.style.filter = copyFilter;
     };
 
     // Each fit supersedes the last: maps that finish encoding after a newer
@@ -773,7 +901,7 @@ export function useRefraction(
         // The copy is magnified by CSS; the filter only bends the rim and
         // fringes what it bends with colour.
         mirrored && bendCopy
-          ? glassFor(width, height, radius, { ...shape, zoom: 1, zoomX: 1 }, pad, false, true, !chromium && !inPx, inPx)
+          ? glassFor(width, height, radius, { ...shape, zoom: 1, zoomX: 1, curl: shape.curl && zoom }, pad, false, true, !chromium && !inPx, inPx)
           : none,
         // Behind a bent copy the backdrop only carries the bar's glass and
         // edges: the copy already magnifies the content, so the backdrop isn't
@@ -787,6 +915,7 @@ export function useRefraction(
           element.style.setProperty('--lg-inner-mask', baked.inner);
           if (copy) {
             copyFilter = copy.filter;
+            copyDark = copy.dark;
             applyCopyFilter();
           }
         }
@@ -848,7 +977,12 @@ export function useRefraction(
     request();
 
     const source = mirror?.current;
-    const unmirror = !live && source ? mirrorBackdrop(element, source, () => pad, () => [zoomX, zoom], mirrorActive) : undefined;
+    const unmirror = !live && source ? mirrorBackdrop(element, source, () => pad, () => {
+      if (!shape.curl) return [zoomX, zoom];
+      // It magnifies as it rises, so nothing jumps as the lens appears.
+      const up = clamp(parseFloat(element.style.getPropertyValue('--lg-lift')) || 0, 0, 1);
+      return 1 + (zoom - 1) * up;
+    }, mirrorActive) : undefined;
     applyCopyFilter();
     const ungovern = governRefraction(element);
 
