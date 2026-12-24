@@ -1,6 +1,10 @@
 /* @zakisheriff/liquid-glass — tokens and the core glass material */
 
 :where(:root, [data-theme='light']) {
+  /* Empty on dark, unset on light: lets a rule pick between two values. */
+  --lg-on-dark: initial;
+  --lg-bend-ease: 0;
+  --lg-clear-lens-fill: initial;
   --lg-fg: rgb(0 0 0 / 0.88);
   --lg-fg-muted: rgb(60 60 67 / 0.62);
   --lg-fg-faint: rgb(60 60 67 / 0.3);
@@ -38,6 +42,7 @@
   --lg-panel-fill: rgb(255 255 255 / 0.62);
   --lg-menu-fill: rgb(250 250 252 / 0.94);
   --lg-panel-blur: 28px;
+  --lg-card-light: saturate(2.2);
 
   --lg-tab-selection: rgb(0 0 0 / 0.07);
   --lg-segment-selection: rgb(0 0 0 / 0.08);
@@ -58,6 +63,9 @@
 }
 
 :where([data-theme='dark']) {
+  --lg-on-dark: ;
+  --lg-bend-ease: 1;
+  --lg-clear-lens-fill: transparent;
   --lg-fg: rgb(255 255 255 / 0.96);
   --lg-fg-muted: rgb(235 235 245 / 0.6);
   --lg-fg-faint: rgb(235 235 245 / 0.3);
@@ -85,6 +93,7 @@
   --lg-selection-lens-brightness: 1.06;
   --lg-switch-face-fade: 0.92;
   --lg-panel-fill: rgb(30 30 33 / 0.62);
+  --lg-card-light: saturate(1.4) brightness(2.1);
   --lg-menu-fill: rgb(38 38 42 / 0.94);
   --lg-tab-selection: rgb(0 0 0 / 0.36);
   --lg-segment-selection: rgb(255 255 255 / 0.14);
@@ -105,6 +114,9 @@
 
 @media (prefers-color-scheme: dark) {
   :where(:root:not([data-theme='light'])) {
+    --lg-on-dark: ;
+    --lg-bend-ease: 1;
+    --lg-clear-lens-fill: transparent;
     --lg-fg: rgb(255 255 255 / 0.96);
     --lg-fg-muted: rgb(235 235 245 / 0.6);
     --lg-fg-faint: rgb(235 235 245 / 0.3);
@@ -132,6 +144,7 @@
     --lg-selection-lens-brightness: 1.06;
     --lg-switch-face-fade: 0.92;
     --lg-panel-fill: rgb(30 30 33 / 0.62);
+    --lg-card-light: saturate(1.4) brightness(2.1);
     --lg-menu-fill: rgb(38 38 42 / 0.94);
       --lg-tab-selection: rgb(0 0 0 / 0.36);
     --lg-segment-selection: rgb(255 255 255 / 0.14);
@@ -288,6 +301,7 @@ html[data-lg-quality='low'] [data-lg-refract='surface'] {
 }
 
 .lg-mirror__viewport {
+  --lg-copy-on-dark: var(--lg-on-dark) var(--lg-copy-dark);
   position: absolute;
   inset: 0;
   overflow: hidden;

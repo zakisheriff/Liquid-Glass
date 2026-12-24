@@ -40,10 +40,11 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
         ref={ref}
         className={['lg-glass', 'lg-glass--host', 'lg-card', `lg-card--${variant}`, className].filter(Boolean).join(' ')}
         data-liquid-glass=""
-        style={{ padding, borderRadius: radius, ...(tint ? { '--lg-host-tint': tint } : {}), ...style } as React.CSSProperties}
+        style={{ padding, borderRadius: radius, '--lg-card-radius': style?.borderRadius ?? radius, ...(tint ? { '--lg-host-tint': tint } : {}), ...style } as React.CSSProperties}
         {...rest}
       >
         {children}
+        <span className="lg-card__light" aria-hidden="true" />
       </div>
     );
   },

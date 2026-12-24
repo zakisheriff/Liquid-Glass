@@ -13,3 +13,45 @@
 .lg-card::after {
   display: none;
 }
+
+/*
+ * Light bent into the rim: the colours behind the card gather along its edge
+ * and move as they do. A live, wider blur of what is under the card, seen only
+ * in a soft band that follows the corners. Works without backdrop refraction.
+ */
+.lg-card.lg-glass > .lg-card__light {
+  --r: max(var(--lg-card-radius, 28px), var(--w));
+  --w: 12px;
+  --in: rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.3) 22%, rgb(0 0 0 / 0.08) 58%, transparent;
+  --curve: transparent calc(100% - var(--w)), rgb(0 0 0 / 0.08) calc(100% - var(--w) * 0.58),
+    rgb(0 0 0 / 0.3) calc(100% - var(--w) * 0.22), rgb(0 0 0 / 0.9) 100%;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(44px) var(--lg-card-light, saturate(2.2));
+  backdrop-filter: blur(44px) var(--lg-card-light, saturate(2.2));
+  -webkit-mask:
+    linear-gradient(to bottom, var(--in)) 50% 0 / calc(100% - 2 * var(--r)) var(--w) no-repeat,
+    linear-gradient(to top, var(--in)) 50% 100% / calc(100% - 2 * var(--r)) var(--w) no-repeat,
+    linear-gradient(to right, var(--in)) 0 50% / var(--w) calc(100% - 2 * var(--r)) no-repeat,
+    linear-gradient(to left, var(--in)) 100% 50% / var(--w) calc(100% - 2 * var(--r)) no-repeat,
+    radial-gradient(var(--r) at 100% 100%, var(--curve)) 0 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(var(--r) at 0 100%, var(--curve)) 100% 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(var(--r) at 100% 0, var(--curve)) 0 100% / var(--r) var(--r) no-repeat,
+    radial-gradient(var(--r) at 0 0, var(--curve)) 100% 100% / var(--r) var(--r) no-repeat;
+  mask:
+    linear-gradient(to bottom, var(--in)) 50% 0 / calc(100% - 2 * var(--r)) var(--w) no-repeat,
+    linear-gradient(to top, var(--in)) 50% 100% / calc(100% - 2 * var(--r)) var(--w) no-repeat,
+    linear-gradient(to right, var(--in)) 0 50% / var(--w) calc(100% - 2 * var(--r)) no-repeat,
+    linear-gradient(to left, var(--in)) 100% 50% / var(--w) calc(100% - 2 * var(--r)) no-repeat,
+    radial-gradient(var(--r) at 100% 100%, var(--curve)) 0 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(var(--r) at 0 100%, var(--curve)) 100% 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(var(--r) at 100% 0, var(--curve)) 0 100% / var(--r) var(--r) no-repeat,
+    radial-gradient(var(--r) at 0 0, var(--curve)) 100% 100% / var(--r) var(--r) no-repeat;
+}
+
+html[data-lg-quality='low'] .lg-card__light {
+  display: none;
+}
