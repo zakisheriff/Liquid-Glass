@@ -676,6 +676,17 @@ html[data-morph] .hero__title-text[data-docked] {
 .docs__guide h3 { margin: 28px 0 12px; font-size: 17px; }
 .docs__guide th, .docs__guide td { min-width: 0; }
 .docs__guide th { white-space: nowrap; }
+/* Four columns don't fit a phone: each prop becomes a short block instead. */
+@media (max-width: 700px) {
+  .docs__guide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .docs__guide table, .docs__guide tbody { display: block; }
+  .docs__guide tbody tr { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+  .docs__guide tbody :is(th, td) { padding: 0; border: 0; }
+  .docs__guide tbody td:nth-child(2) { color: var(--muted); }
+  .docs__guide tbody td:nth-child(3):empty { display: none; }
+  .docs__guide tbody td:nth-child(3)::before { content: 'Default '; color: var(--muted); }
+  .docs__guide tbody td:nth-child(4) { flex: 0 0 100%; line-height: 1.5; }
+}
 .docs a:focus-visible, .docs summary:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; border-radius: 4px; }
 
 .hero__ctas {
@@ -2164,6 +2175,11 @@ html[data-morph] .hero__title-text[data-docked] {
   background: #d2847e url('/wallpapers/coral.svg') center / cover;
 }
 
+/* The alert's button is red: a cool wallpaper keeps its label readable. */
+.stage--alert {
+  background: #3b4fb8 url('/wallpapers/indigo.svg') center / cover;
+}
+
 .stage__list {
   width: min(380px, 88%);
 }
@@ -2482,7 +2498,12 @@ html[data-morph] .hero__title-text[data-docked] {
   width: min(380px, 100%);
 }
 
-.playground__panel.lg-card, .playground__sheet {
+/* No glass behind these: each control floats on the scene itself. */
+.playground__panel {
+  padding: 16px 18px;
+}
+
+.playground__panel, .playground__sheet {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2564,6 +2585,19 @@ html[data-morph] .hero__title-text[data-docked] {
   font-size: 12px;
   font-weight: 400;
   white-space: nowrap;
+}
+
+/* Light mode: dark text and rails need a lighter footing on the deep blue. */
+.lens-demo[data-theme='light'] .playground__list li {
+  background: rgb(255 255 255 / 0.34);
+}
+
+.lens-demo[data-theme='light'] .playground__list small {
+  color: color-mix(in srgb, var(--lg-fg) 80%, transparent);
+}
+
+.lens-demo[data-theme='light'] .playground__inline {
+  --lg-rail: rgb(255 255 255 / 0.45);
 }
 
 .playground__swatch {
@@ -2981,5 +3015,81 @@ html[data-morph] .hero__title-text[data-docked] {
   /* The title and buttons sit nearer the middle of the first screen. */
   .hero {
     padding-top: max(112px, 24vh);
+  }
+}
+
+/* Rolling number above the segmented control */
+.income {
+  text-align: center;
+  color: #fff;
+}
+
+.income p {
+  margin: 0;
+}
+
+.income__value {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.income__label {
+  margin-top: 4px !important;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.stage__income {
+  gap: 24px;
+}
+
+.roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll__cell {
+  position: relative;
+  display: inline-block;
+  width: 0.62em;
+  text-align: center;
+  animation: roll-in 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roll__cell--mark {
+  width: 0.28em;
+}
+
+.roll__cell[data-leaving] {
+  width: 0;
+  opacity: 0;
+  filter: blur(0.12em);
+  animation: none;
+  transition: width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, filter 200ms ease;
+}
+
+.roll__wheel {
+  display: grid;
+  justify-items: center;
+}
+
+.roll__wheel > span {
+  grid-area: 1 / 1;
+}
+
+@keyframes roll-in {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll__cell {
+    animation: none;
+    transition: none !important;
   }
 }

@@ -15,6 +15,7 @@ import {
   type GlassSliderProps,
 } from '@zakisheriff/liquid-glass';
 import { Cover } from './art';
+import { RollingNumber } from './RollingNumber';
 import { Bookmark, Check, Compass, Ellipsis, Grid, Heart, HeartFill, MapIcon, Mic, Person, Pin, Plus, Search, Share, Speaker, Star, Suitcase, Sun } from './icons';
 import { AGENT_TABS, AgentScreen } from './AgentDemo';
 import { AppDock } from './AppDock';
@@ -284,6 +285,8 @@ function AgentTile() {
 }
 
 const RANGES = ['Day', 'Week', 'Month', 'Year', 'All'];
+const INCOME = ['186', '1,240', '5,320', '64,800', '182,450'];
+const PERIODS = ['today', 'this week', 'this month', 'this year', 'in total'];
 
 function segmentCode(options: string[], size: 'md' | 'sm', selected: number) {
   return `${IMPORT(['GlassSegmented'])}
@@ -316,7 +319,11 @@ function SegmentTile() {
       </>}
     >
       <div className="stage stage--type">
-        <div className="stage__column">
+        <div className="stage__column stage__income">
+          <div className="income">
+            <p className="income__value"><span>$</span><RollingNumber value={INCOME[Math.min(size, count - 1)]} /></p>
+            <p className="income__label">Income {PERIODS[Math.min(size, count - 1)]}</p>
+          </div>
           <GlassSegmented options={RANGES.slice(0, count)} value={Math.min(size, count - 1)} onChange={setSize} size={scale} style={{ width: `${count * (scale === 'sm' ? 64 : 72) + 8}px` }} aria-label="Range" />
         </div>
       </div>
@@ -564,7 +571,7 @@ function AlertTile() {
   const [open, setOpen] = useState(false);
   return (
     <Tile title="Alert" code={ALERT_CODE}>
-      <div className="stage stage--sunset">
+      <div className="stage stage--alert">
         <GlassButton size="lg" destructive onClick={() => setOpen(true)}>
           Delete Photo
         </GlassButton>

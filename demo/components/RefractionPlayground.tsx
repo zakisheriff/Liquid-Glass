@@ -59,7 +59,7 @@ export function RefractionPlayground() {
         <GlassInput type="search" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Playground search" />
         <GlassSegmented options={['Recent', 'Shared', 'Starred']} value={segment} onChange={setSegment} aria-label="Playground segments" />
       </div>
-      <GlassCard className="playground__panel" padding="16px 18px" radius="24px">
+      <div className="playground__panel">
         <h3>Buttons</h3>
         <div className="playground__rows">
           <div className="playground__buttons">
@@ -77,8 +77,8 @@ export function RefractionPlayground() {
           </div>
         </div>
         <GlassButton className="playground__wide" variant="filled">Continue</GlassButton>
-      </GlassCard>
-      <GlassCard className="playground__panel" padding="16px 18px" radius="24px">
+      </div>
+      <div className="playground__panel">
         <h3>Controls</h3>
         <div className="mixer">
           <GlassSlider showThumb={false} value={display} onChange={setDisplay} icon={<Sun size={18} />} label="Display" aria-label="Playground display" />
@@ -88,8 +88,8 @@ export function RefractionPlayground() {
           <GlassSlider value={volume} onChange={setVolume} aria-label="Playground volume" />
           <GlassSwitch checked={notify} onChange={setNotify} aria-label="Playground notifications" />
         </div>
-      </GlassCard>
-      <GlassCard className="playground__panel" padding="16px 18px" radius="24px">
+      </div>
+      <div className="playground__panel">
         <h3>Tab Bar</h3>
         <div ref={dock} className="playground__dock" data-labels={labels ? '' : undefined}>
           <GlassNav items={tabs} showLabels={labels} activeIndex={Math.min(tab, tabs.length - 1)} onChange={setTab} aria-label="Playground navigation" />
@@ -100,13 +100,13 @@ export function RefractionPlayground() {
           <div className="setting"><span className="setting__label">Tabs + Button</span><GlassSwitch checked={searchApart} onChange={(on) => morph(() => setSearchApart(on))} aria-label="Tabs + Button" /></div>
           <div className="setting"><span className="setting__label">Show Labels</span><GlassSwitch checked={labels} onChange={(on) => morph(() => setLabels(on))} aria-label="Show tab labels" /></div>
         </div>
-      </GlassCard>
-      <GlassCard className="playground__panel playground__panel--menu" padding="16px 18px" radius="24px">
+      </div>
+      <div className="playground__panel playground__panel--menu">
         <h3>Menu &amp; Sheet</h3>
         <div className="playground__menu-row">
           <div className="playground__menu-actions">
             <GlassMenu className="playground__menu" align="start" icon={<span className="playground__menu-label"><Ellipsis size={20} /><span>{sort}</span></span>} aria-label="Playground menu" width={200} check={<Check size={16} />} items={Object.keys(SORTS).map((label) => ({ label, checked: sort === label, onSelect: () => setSort(label) }))} />
-            {/* Below the menu, so the open menu grows down inside the card. */}
+            {/* Below the menu, so the open menu grows down over the scene. */}
             <GlassButton className="playground__sheet-trigger" variant="filled" aria-label="Open playground sheet" onClick={() => setSheet(true)}>Open Sheet</GlassButton>
           </div>
           {/* The menu really sorts this list. */}
@@ -120,7 +120,7 @@ export function RefractionPlayground() {
             ))}
           </ul>
         </div>
-      </GlassCard>
+      </div>
       <GlassSheet open={sheet} onClose={() => setSheet(false)} detents={['medium', 'large']} aria-label="Playground sheet">
         <SheetFrame footer={<GlassButton size="lg" variant="filled" onClick={() => setSheet(false)} style={{ width: '100%' }}>Done</GlassButton>}>
           <div className="playground__sheet">

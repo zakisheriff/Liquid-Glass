@@ -2,7 +2,8 @@
  * on Safari where SVG displacement cannot filter a live backdrop. The title
  * stays at the top of the scene while the droplet bends its letters. */
 export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: false });
+  // Kept after each frame, so a lens over this canvas can picture it.
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
   if (!gl) return;
 
   const vertex = `
