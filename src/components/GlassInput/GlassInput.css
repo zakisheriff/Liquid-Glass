@@ -26,6 +26,8 @@
 }
 
 .lg-input__field input {
+  /* A drag pulls the glass or moves the caret; it never scrolls the page. */
+  touch-action: none;
   flex: 1;
   min-width: 0;
   height: 100%;

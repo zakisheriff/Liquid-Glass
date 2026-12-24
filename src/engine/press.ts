@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { SPRINGS, createSpring, rubberband, springFrom } from './spring';
-import { guardSelection } from './selection';
+import { editsText, guardSelection } from './selection';
 
 /** Finger-following feel: quick but never twitchy. */
 const FOLLOW = springFrom(0.2, 0.82);
@@ -100,6 +100,9 @@ export function usePress(ref: React.RefObject<HTMLElement | null>, options: Pres
       if (!event.isPrimary || event.button !== 0 || pointer) return;
       if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return;
       if (ignoreRef.current?.(event.target as Element)) return;
+      // While a field is being typed in, a touch on its text edits: moving the
+      // glass then would dismiss the Paste menu as it opens.
+      if (editsText(event.target) && event.target === document.activeElement) return;
       const box = el.getBoundingClientRect();
       const w = el.offsetWidth || 1;
       const h = el.offsetHeight || 1;
@@ -116,15 +119,18 @@ export function usePress(ref: React.RefObject<HTMLElement | null>, options: Pres
     };
 
     const blur = () => up();
-    // Older iOS ignores touch-action on some elements; a held press owns the gesture.
+    // Older iOS ignores touch-action on some elements; a held press owns the
+    // gesture, except in a text field, where it moves the caret.
     const hold = (event: TouchEvent) => {
-      if (pointer && event.cancelable) event.preventDefault();
+      if (pointer && event.cancelable && !editsText(event.target)) event.preventDefault();
     };
     // A link or image inside the glass would otherwise be picked up by the
     // browser's own drag (Safari shows a floating link and steals the
     // pointer), so the glass stops following until the drag is pulled
     // further. Pressed glass is held, never dragged out.
-    const noDrag = (event: DragEvent) => event.preventDefault();
+    const noDrag = (event: DragEvent) => {
+      if (!editsText(event.target)) event.preventDefault();
+    };
     el.setAttribute('data-lg-press', '');
     el.addEventListener('dragstart', noDrag);
     const unguard = guardSelection(el);
