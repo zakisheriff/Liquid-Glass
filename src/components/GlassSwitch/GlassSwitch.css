@@ -62,7 +62,8 @@
   pointer-events: none;
 }
 
-/* Lens box at full lift (58×38); scaled to a 38×25 pill at rest. */
+/* Lens box at full lift (58×38); scaled to a 38×25 pill at rest. Lifted, it is
+   the tab bar's clear drop: a hairline round it, no bright ring, no wash on dark. */
 .lg-switch__thumb.lg-glass {
   position: absolute;
   top: 50%;
@@ -73,19 +74,20 @@
   pointer-events: none;
   transform: translate(0, -50%) scale(0.655);
   transform-origin: center;
-  background-color: color-mix(in srgb, var(--lg-lens-fill) calc(var(--lg-lift) * 100%), transparent);
-  -webkit-backdrop-filter: blur(0.5px) saturate(1.6) brightness(1.08);
-  backdrop-filter: var(--lg-filter, ) blur(0.3px) saturate(1.6) brightness(1.08);
+  background-color: color-mix(in srgb, var(--lg-clear-lens-fill, rgb(255 255 255 / 0.09)) calc(var(--lg-lift) * 100%), transparent);
+  -webkit-backdrop-filter: blur(0.5px) saturate(1.1) brightness(1.03);
+  backdrop-filter: var(--lg-filter, ) blur(0.3px) saturate(1.1) brightness(1.03);
   box-shadow:
     0 calc(2px + var(--lg-lift) * 8px) calc(6px + var(--lg-lift) * 20px) rgb(0 0 0 / calc(0.12 + var(--lg-lift) * 0.08)),
     0 0.5px 1px rgb(0 0 0 / calc(0.08 * (1 - var(--lg-lift)))),
-    inset 0 0 0 0.75px color-mix(in srgb, var(--lg-lens-ring) calc(var(--lg-lift) * 100%), transparent);
+    0 0 0 0.5px rgb(0 0 0 / calc(var(--lg-lift) * 0.22)),
+    inset 0 0 0 0.5px rgb(255 255 255 / calc(var(--lg-lift) * 0.12));
   transition: none;
   will-change: transform;
 }
 
 .lg-switch__thumb.lg-glass::before {
-  opacity: calc(var(--lg-lift) * 1.3);
+  opacity: calc(var(--lg-lift) * 0.22);
   z-index: 2;
 }
 
