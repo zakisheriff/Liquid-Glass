@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GlassButton, GlassCard, GlassInput, GlassMenu, GlassNav, GlassSegmented, GlassSlider, GlassSwitch } from '@zakisheriff/liquid-glass';
-import { Bookmark, Check, Compass, Ellipsis, Heart, HeartFill, Person, Pin, Play, Plus, Search, Share, Star, Suitcase, Sun } from './icons';
+import { Check, Ellipsis, Heart, Pin, Play, Plus, Search, Share, Star, Sun } from './icons';
+import { TABS } from './tabIcons';
 
 /**
  * A blank workspace for screen recordings. Add components, drag them where you
@@ -46,13 +47,6 @@ const DEFAULTS: Record<Kind, Cfg> = {
   menu: { picked: -1 },
 };
 
-const TABS = [
-  { label: 'Explore', icon: <Compass /> },
-  { label: 'Saved', icon: <Bookmark /> },
-  { label: 'Favorites', icon: <HeartFill /> },
-  { label: 'Trips', icon: <Suitcase /> },
-  { label: 'Profile', icon: <Person /> },
-];
 const SEGMENTS = ['Design', 'Code', 'Preview', 'Docs'];
 const MENU = [
   { label: 'Pin', icon: <Pin size={18} /> },

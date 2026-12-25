@@ -16,8 +16,9 @@ import {
 } from '@zakisheriff/liquid-glass';
 import { Cover } from './art';
 import { RollingNumber } from './RollingNumber';
-import { Bookmark, Check, Compass, Ellipsis, Grid, Heart, HeartFill, MapIcon, Mic, Person, Pin, Plus, Search, Share, Speaker, Star, Suitcase, Sun } from './icons';
+import { Check, Ellipsis, Grid, Heart, HeartFill, Mic, Pin, Plus, Share, Speaker, Star, Sun } from './icons';
 import { AGENT_TABS, AgentScreen } from './AgentDemo';
+import { SEARCH_TAB, TABS } from './tabIcons';
 import { AppDock } from './AppDock';
 import { PreviewThemeContext, PreviewThemeToggle, usePreviewMode } from './PreviewTheme';
 import { SheetFrame } from './SheetFrame';
@@ -160,21 +161,11 @@ function SwitchTile() {
   );
 }
 
-const TAB_POOL = [
-  { label: 'Explore', icon: <Compass /> },
-  { label: 'Saved', icon: <Bookmark /> },
-  { label: 'Favorites', icon: <HeartFill /> },
-  { label: 'Trips', icon: <Suitcase /> },
-  { label: 'Places', icon: <MapIcon /> },
-  { label: 'Profile', icon: <Person /> },
-];
-const SEARCH_TAB = { label: 'Search', icon: <Search /> };
-
 function tabCode(labels: string[], split: boolean, showLabels: boolean) {
-  const items = labels.map((label) => `  { label: '${label}', icon: <${iconName(label)} /> },`).join('\n');
+  const items = labels.map((label) => `  { label: '${label}', icon: <${iconName(label)} />, activeIcon: <${iconName(label).replace('Icon', 'FillIcon')} /> },`).join('\n');
   const nav = `<GlassNav items={tabs} activeIndex={tab} onChange={setTab}${showLabels ? '' : ' showLabels={false}'} aria-label="Tabs" />`;
   return `${IMPORT(split ? ['GlassButton', 'GlassNav'] : ['GlassNav'])}
-// Use your own icons.
+// Use your own icons. activeIcon is the selected look.
 const tabs = [
 ${items}
 ];
@@ -198,7 +189,7 @@ function TabTile() {
   const [labels, setLabels] = useState<'show' | 'hide'>('show');
   const split = layout === 'split';
   // A bar ends with its Search tab; a split dock moves Search into its own circle.
-  const items = split ? TAB_POOL.slice(0, count) : [...TAB_POOL.slice(0, count - 1), SEARCH_TAB];
+  const items = split ? TABS.slice(0, count) : [...TABS.slice(0, count - 1), SEARCH_TAB];
   const selected = Math.min(tab, items.length - 1);
   const width = count * (labels === 'show' ? 86 : 70) + (split ? 72 : 0);
   return (
@@ -218,7 +209,7 @@ function TabTile() {
           tab={selected}
           onChange={setTab}
           items={items}
-          trailing={split ? { label: 'Search', icon: <Search /> } : undefined}
+          trailing={split ? { label: SEARCH_TAB.label, icon: SEARCH_TAB.icon } : undefined}
           style={{ maxWidth: `min(${width}px, calc(100% - 28px))` }}
         />
       </div>

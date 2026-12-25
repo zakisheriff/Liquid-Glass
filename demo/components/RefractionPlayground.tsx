@@ -2,18 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { GlassButton, GlassCard, GlassInput, GlassMenu, GlassNav, GlassSegmented, GlassSheet, GlassSlider, GlassSwitch } from '@zakisheriff/liquid-glass';
-import { Bookmark, Check, Compass, Ellipsis, Heart, HeartFill, Person, Play, Plus, Search, Share, Speaker, Suitcase, Sun } from './icons';
+import { Check, Ellipsis, Heart, HeartFill, Play, Plus, Share, Speaker, Sun } from './icons';
+import { SEARCH_TAB, TABS } from './tabIcons';
 import { SheetFrame } from './SheetFrame';
 import { usePreviewMorph } from './PreviewMorph';
 
-const TABS = [
-  { label: 'Explore', icon: <Compass /> },
-  { label: 'Saved', icon: <Bookmark /> },
-  { label: 'Favorites', icon: <HeartFill /> },
-  { label: 'Trips', icon: <Suitcase /> },
-  { label: 'Profile', icon: <Person /> },
-];
-const SEARCH_TAB = { label: 'Search', icon: <Search /> };
 const TAB_COUNTS = [2, 3, 4, 5];
 
 /** What the menu sorts: `rank` is the recommended order, `age` days since added. */
@@ -93,7 +86,7 @@ export function RefractionPlayground() {
         <h3>Tab Bar</h3>
         <div ref={dock} className="playground__dock" data-labels={labels ? '' : undefined}>
           <GlassNav items={tabs} showLabels={labels} activeIndex={Math.min(tab, tabs.length - 1)} onChange={setTab} aria-label="Playground navigation" />
-          {searchApart && <GlassButton className="playground__dock-search" icon={<Search size={22} />} aria-label="Search" />}
+          {searchApart && <GlassButton className="playground__dock-search" icon={SEARCH_TAB.icon} aria-label="Search" />}
         </div>
         <div>
           <div className="setting"><span className="setting__label">Tabs</span><GlassSegmented size="sm" options={TAB_COUNTS.map(String)} value={TAB_COUNTS.indexOf(tabCount)} onChange={(index) => morph(() => setTabCount(TAB_COUNTS[index]))} aria-label="Number of tabs" /></div>

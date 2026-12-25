@@ -92,7 +92,7 @@ export function AgentScreen({ tab, sent }: { tab: number; sent: string[] }) {
           {sent.length ? (
             <ul>{sent.map((text, i) => <li key={i}>{text}</li>)}</ul>
           ) : (
-            <h1>Good afternoon</h1>
+            <h1>Good Afternoon</h1>
           )}
         </div>
       )}

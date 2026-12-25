@@ -53,7 +53,7 @@ export default function Page() {
             </a>
           </p>
           <p className="footer__legal">
-            MIT License · © {new Date().getFullYear()} Zaki Sheriff · Not affiliated with Apple Inc.
+            MIT License · © {new Date().getFullYear()} Zaki Sheriff
           </p>
         </div>
       </footer>
