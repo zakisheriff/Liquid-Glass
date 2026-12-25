@@ -204,6 +204,10 @@ export function createJelly(onUpdate: (stretch: number) => void, max: number, sp
 
 /** iOS-style rubber banding for overscroll. */
 export function rubberband(offset: number, dimension: number, constant = 0.55): number {
+  // No room to give means no displacement; also avoids a 0/0 NaN when
+  // dimension is 0, which would permanently poison a spring's value (NaN
+  // never satisfies the convergence check, so the element freezes at scale 1).
+  if (dimension <= 0) return 0;
   const sign = Math.sign(offset);
   const x = Math.abs(offset);
   return sign * (1 - 1 / ((x * constant) / dimension + 1)) * dimension;
