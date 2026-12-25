@@ -931,8 +931,8 @@ export type DomSnapshotOptions = {
   scale?: number
   /** Return true to leave an element and everything inside it out. */
   skip?: (element: Element) => boolean
-  /** CHANGED: elements whose absolutely placed ::before and ::after backgrounds are painted too. */
-  pseudo?: (element: Element) => boolean
+  /** CHANGED: elements whose absolutely placed ::before and ::after backgrounds are painted too ('::before': only that one). */
+  pseudo?: (element: Element) => boolean | '::before'
   /** CHANGED: `false` leaves out the colour functions of `backdrop-filter` (a rim's reflection shows too little of them). */
   backdropColors?: boolean
   /** Called when an image or an SVG that was not ready has loaded: draw again. */
@@ -1292,10 +1292,10 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       ctx.clip()
     }
     // CHANGED: a page often paints its background on a pseudo-element.
-    const layers = pseudo?.(element) === true
+    const layers = pseudo?.(element)
     if (layers) paintPseudo(element, '::before', style, box, opacity)
     drawChildren()
-    if (layers) paintPseudo(element, '::after', style, box, opacity)
+    if (layers === true) paintPseudo(element, '::after', style, box, opacity)
     if (clips) ctx.restore()
   }
   walk(root, 1)

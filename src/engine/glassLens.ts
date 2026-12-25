@@ -209,6 +209,9 @@ export function useGlassLens(
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       return x;
     };
+    // Glass draws its bright edge on ::before: the shells round the bar, and the bar's own plate, whose
+    // ::after is the press glow (paintGlow has that one, live).
+    const edged = (el: Element) => (el !== host && el.contains(host)) || (el === plate && '::before' as const);
     const again = () => {
       view.repaint = true;
       engine.wake();
@@ -266,7 +269,7 @@ export function useGlassLens(
         scale: box.scale,
         // (A card's edge light is only its rim: pictured, it would colour the whole card.)
         skip: (el) => el.classList.contains('lg-card__light') || (el.parentElement === host && !el.classList.contains('lg-track__glass')),
-        pseudo: (el) => el !== host && el.contains(host),
+        pseudo: edged,
         onStale: () => {
           page.stale = true;
           again();
@@ -372,7 +375,7 @@ export function useGlassLens(
             paint: (around, reach) =>
               drawAround(around, document.body, { left: own.left - PAD.x, top: own.top - PAD.top, width: width + 2 * PAD.x, height: height + PAD.top + PAD.bottom }, reach, {
                 skip: (el) => el === surfaceCanvas || el.classList.contains('lg-card__light'),
-                pseudo: (el) => el !== host && el.contains(host),
+                pseudo: edged,
                 backdropColors: false,
                 scale: own.scale,
                 onStale: again,
