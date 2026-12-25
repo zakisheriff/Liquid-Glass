@@ -106,8 +106,8 @@ function Field({ index, item, text, setText, strength, onLeadingClick, onMicClic
           enterKeyHint="send"
           onChange={(event) => setText(event.target.value)}
         />
-        {/* Its own element: a native placeholder can't cross-fade or centre
-            while the caret waits at the start. */}
+        {/* Its own element: a native placeholder can't cross-fade
+            as the tab changes. */}
         <span key={placeholder} className="lg-agent__placeholder" aria-hidden="true">
           {placeholder}
         </span>

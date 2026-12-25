@@ -135,12 +135,12 @@ button.lg-agent__glyph {
   letter-spacing: -0.02em;
 }
 
-/* Centred while the bar is idle; slides to the caret once you tap in. */
+/* Where the caret and the typed text start. */
 .lg-agent__placeholder {
   position: absolute;
   top: 50%;
-  left: 50%;
-  translate: -50% -50%;
+  left: 0;
+  translate: 0 -50%;
   max-width: 100%;
   overflow: hidden;
   color: var(--lg-agent-idle);
@@ -149,15 +149,7 @@ button.lg-agent__glyph {
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
-  transition:
-    left 340ms cubic-bezier(0.3, 1.2, 0.4, 1),
-    translate 340ms cubic-bezier(0.3, 1.2, 0.4, 1);
   animation: lg-agent-in 220ms ease-out;
-}
-
-.lg-agent__entry input:focus ~ .lg-agent__placeholder {
-  left: 0;
-  translate: 0 -50%;
 }
 
 .lg-agent__field[data-filled] .lg-agent__placeholder {
@@ -257,18 +249,9 @@ button.lg-agent__glyph {
   color: var(--lg-fg);
 }
 
-/* The lens has arrived: its tab's real icon is already the selected one when
-   the lens fades off it. */
+/* Stronger than the idle colour above, while the lens is over the selected tab. */
 .lg-track--agent[data-landing] .lg-track__item[aria-selected='true'] {
   color: var(--lg-fg);
-}
-
-.lg-track--agent[data-landing] .lg-track__item[aria-selected='true'] .lg-nav__icon--active {
-  opacity: 1;
-}
-
-.lg-track--agent[data-landing] .lg-track__item[aria-selected='true'] .lg-nav__icon--idle {
-  opacity: 0;
 }
 
 .lg-track--agent[data-lifted][data-landing]:not([data-lg-copy]) > .lg-track__item[aria-selected='true'] .lg-nav__icon {
