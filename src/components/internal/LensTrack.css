@@ -277,6 +277,20 @@
   opacity: 0;
 }
 
+/* The lens is over the selected tab: its real icon stays the selected one, so
+   it doesn't flash plain before the lens has faded in, or after it fades out. */
+.lg-track[data-landing] .lg-track__item[aria-selected='true'] {
+  color: var(--lg-track-active, var(--lg-accent));
+}
+
+.lg-track[data-landing] .lg-track__item[aria-selected='true'] .lg-nav__icon--active {
+  opacity: 1;
+}
+
+.lg-track[data-landing] .lg-track__item[aria-selected='true'] .lg-nav__icon--idle {
+  opacity: 0;
+}
+
 /* The copy inside the lens carries the bar's flags too, so it needs the
    stronger selector. */
 .lg-track[data-lg-copy] .lg-nav__icons > .lg-nav__icon--active {

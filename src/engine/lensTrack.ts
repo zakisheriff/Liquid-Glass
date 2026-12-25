@@ -184,9 +184,11 @@ export function useLensTrack(refs: LensTrackRefs, options: LensTrackOptions) {
       select.style.transform = latest.current.soft
         ? `translateX(${x}px) scale(${(W * kx) / pill}, ${(H * ky) / height})`
         : `translateX(${x}px)`;
-      // Over its tab at last: the real icon takes its selected look beneath
-      // the lens, so nothing swaps when the lens has faded.
-      if (latest.current.soft) bar.toggleAttribute('data-landing', !gesture && Math.abs(x - current * slot) < slot * 0.1);
+      // Over the selected tab the real icon keeps its selected look beneath the
+      // lens, so nothing swaps while the lens fades in on a press or out as it
+      // lands. (A held copy is clear glass: the icon would show double in it.)
+      const covered = !gesture || !latest.current.copied || lift < 0.25;
+      bar.toggleAttribute('data-landing', covered && Math.abs(x - current * slot) < slot * 0.25);
       lens.style.opacity = String(clamp(lift * 4, 0, 1));
       // A bar that doesn't pull only swells sideways: it never moves up or down.
       shell.style.scale = latest.current.pull === false ? `${grow} 1` : `${grow * (1 - ey * 0.15)} ${grow * (1 + ey * 0.5)}`;
