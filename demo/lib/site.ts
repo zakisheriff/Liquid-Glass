@@ -52,7 +52,7 @@ export const structuredData = {
       softwareRequirements: 'React 17 or later and React DOM 17 or later', installUrl: NPM_URL, downloadUrl: NPM_URL,
       image: `${SITE_URL}/LG-Logo.png`, screenshot: `${SITE_URL}/social-card.png`,
       featureList: [
-        'Snell\'s-law refraction through a curved glass bevel',
+        'WebGL2 glass that bends what is behind it',
         'Lenses that magnify and bend content at the rim',
         'Spring physics: swell, stretch and jelly settle on touch',
         'Light and dark themes',
