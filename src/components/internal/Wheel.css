@@ -1,0 +1,60 @@
+/* Drums side by side, with the picked row in one pill across them all. */
+.lg-wheels {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 216px;
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+}
+
+.lg-wheels::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--lg-fg) 9%, transparent);
+  pointer-events: none;
+}
+
+.lg-wheel {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-wheel:active {
+  cursor: grabbing;
+}
+
+.lg-wheel:focus-visible {
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 2px var(--lg-ring);
+}
+
+.lg-wheel__row {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 36px;
+  margin-top: -18px;
+  padding: 0 14px;
+  font-size: 21px;
+  line-height: 36px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lg-wheel[data-align='start'] .lg-wheel__row { text-align: left; }
+.lg-wheel[data-align='end'] .lg-wheel__row { text-align: right; }

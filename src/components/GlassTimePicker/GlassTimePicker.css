@@ -1,0 +1,14 @@
+.lg-time-picker.lg-glass {
+  --lg-glass-fill: color-mix(in srgb, var(--lg-panel-fill) 82%, transparent);
+  --lg-paint-fill: var(--lg-fill);
+  --lg-glass-blur: 18px;
+  --lg-even: 0.72;
+  width: 320px;
+  max-width: 100%;
+  padding: 14px 16px;
+  border-radius: 34px;
+}
+
+.lg-time-picker .lg-wheel__row {
+  padding: 0 22px;
+}

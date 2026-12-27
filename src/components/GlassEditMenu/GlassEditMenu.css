@@ -1,0 +1,113 @@
+.lg-edit-menu {
+  position: relative;
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lg-edit-menu__glass.lg-glass {
+  --lg-glass-fill: color-mix(in srgb, var(--lg-panel-fill) 82%, transparent);
+  --lg-paint-fill: var(--lg-fill);
+  --lg-glass-blur: 12px;
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.lg-edit-menu__row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 4px;
+  transform-origin: 50% 100%;
+}
+
+.lg-edit-menu__item,
+.lg-edit-menu__turn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-edit-menu__turn {
+  width: 36px;
+  padding: 0;
+  margin-left: 4px;
+  background: color-mix(in srgb, var(--lg-fg) 9%, transparent);
+}
+
+.lg-edit-menu__turn:first-child {
+  margin: 0 4px 0 0;
+}
+
+.lg-edit-menu__item + .lg-edit-menu__item {
+  margin-left: 9px;
+}
+
+/* The line stands in the gap, clear of the highlight on either side. The gap
+   still belongs to the item after it, so there is no dead spot between two. */
+.lg-edit-menu__item + .lg-edit-menu__item::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  background: linear-gradient(color-mix(in srgb, var(--lg-fg) 16%, transparent) 0 0) center / 1px 18px no-repeat;
+}
+
+@media (hover: hover) {
+  .lg-edit-menu__item:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--lg-fg) 10%, transparent);
+    transition-duration: 120ms;
+  }
+
+  .lg-edit-menu__turn:hover {
+    background: color-mix(in srgb, var(--lg-fg) 17%, transparent);
+    transition-duration: 120ms;
+  }
+}
+
+.lg-edit-menu__item:active:not(:disabled),
+.lg-edit-menu__turn:active {
+  background: color-mix(in srgb, var(--lg-fg) 20%, transparent);
+  transition-duration: 40ms;
+}
+
+.lg-edit-menu__item[data-destructive] {
+  color: var(--lg-alert-red);
+}
+
+.lg-edit-menu :is(button):focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: -2px;
+}
+
+@media (max-width: 420px) {
+  .lg-edit-menu__item {
+    padding: 0 8px;
+  }
+}

@@ -22,6 +22,24 @@ export type { GlassAlertProps, GlassAlertAction } from './components/GlassAlert'
 export { GlassMenu } from './components/GlassMenu';
 export type { GlassMenuProps, GlassMenuItem } from './components/GlassMenu';
 
+export { GlassToolbar } from './components/GlassToolbar';
+export type { GlassToolbarProps, GlassToolbarItem } from './components/GlassToolbar';
+
+export { GlassSelect } from './components/GlassSelect';
+export type { GlassSelectProps, GlassSelectOption } from './components/GlassSelect';
+
+export { GlassEditMenu } from './components/GlassEditMenu';
+export type { GlassEditMenuProps, GlassEditMenuItem } from './components/GlassEditMenu';
+
+export { GlassActionSheet } from './components/GlassActionSheet';
+export type { GlassActionSheetProps, GlassActionSheetAction } from './components/GlassActionSheet';
+
+export { GlassDatePicker } from './components/GlassDatePicker';
+export type { GlassDatePickerProps } from './components/GlassDatePicker';
+
+export { GlassTimePicker } from './components/GlassTimePicker';
+export type { GlassTimePickerProps } from './components/GlassTimePicker';
+
 export { GlassNav } from './components/GlassNav';
 export type { GlassNavProps, GlassNavItem } from './components/GlassNav';
 
@@ -36,6 +54,9 @@ export type { GlassSliderProps } from './components/GlassSlider';
 
 export { GlassSwitch } from './components/GlassSwitch';
 export type { GlassSwitchProps } from './components/GlassSwitch';
+
+export { GlassSpinner } from './components/GlassSpinner';
+export type { GlassSpinnerProps } from './components/GlassSpinner';
 
 // Filter provider (kept for compatibility; components bake their own refraction now)
 /** @deprecated Unused since v0.2; removed in 0.4.0. */
@@ -59,3 +80,5 @@ export type { UseGlassEffectOptions } from './hooks/useGlassEffect';
 
 export { useGlassAnimation } from './hooks/useGlassAnimation';
 export type { GlassAnimationState } from './hooks/useGlassAnimation';
+export { GlassTabDock } from './components/GlassTabDock';
+export type { GlassTabDockProps } from './components/GlassTabDock';

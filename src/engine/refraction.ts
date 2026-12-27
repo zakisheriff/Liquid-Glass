@@ -9,6 +9,7 @@
  * with the same field, as a normal filter in box units. Every engine also
  * gets a baked specular rim.
  */
+import { wearGlass } from './glass/GlassSurface';
 import { useEffect } from 'react';
 // Components reach the material through this module, so the tokens always load
 // even when a bundler skips the barrel's side effects.
@@ -27,6 +28,11 @@ export interface GlassShape {
   bezel?: number;
   /** Optical depth of the glass in px; deeper bends more. */
   thickness?: number;
+  /** Thick panels: a round shoulder instead of a squircle bevel, so the bend
+   *  eases in from a clear middle. `thickness` is how far the very edge bends. */
+  dome?: boolean;
+  /** Moves about inside its parent (a sheet): one picture covers the whole way. */
+  travels?: boolean;
   /** Index of refraction. Glass ≈ 1.5. */
   ior?: number;
   /** Interior magnification (lens only). 1 = none, below 1 minifies. */
@@ -132,6 +138,12 @@ export function canRefractBackdrop(): boolean {
   const ua = navigator.userAgent;
   return /Chrom(e|ium)\/|Edg\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
 }
+
+/**
+ * Safari shows a frame of unpainted (magenta) layer when a filter is switched
+ * on for content that already rests on screen, so what folds away there only fades.
+ */
+export const canBlurAway = () => typeof navigator === 'undefined' || !/AppleWebKit\//.test(navigator.userAgent) || /Chrom(e|ium)\/|Edg\//.test(navigator.userAgent);
 
 /**
  * WebKit before Safari 26 (iOS 18 and older, every iOS browser there) paints
@@ -276,7 +288,9 @@ function bake(width: number, height: number, radius: number, shape: Required<Gla
   const ch = Math.max(1, Math.ceil(H * density));
 
   const lens = shape.kind === 'lens';
-  const shift = bevelProfile(shape.bezel, shape.thickness, shape.ior);
+  const shift = shape.dome
+    ? (d: number) => (d < 0 || d >= shape.bezel ? 0 : shape.thickness * (1 - Math.sqrt(1 - (1 - d / shape.bezel) ** 2)))
+    : bevelProfile(shape.bezel, shape.thickness, shape.ior);
   // Below 1 the lens minifies (iOS switch knobs show the track slightly smaller).
   const magnify = lens ? 1 - 1 / Math.max(0.5, shape.zoom) : 0;
   const direction = lens ? 1 : -1;
@@ -703,6 +717,8 @@ function resolve(shape: GlassShape, width: number, height: number): Required<Gla
     zoomX: shape.zoomX ?? shape.zoom ?? (lens ? 1.16 : 1),
     dispersion: shape.dispersion ?? (lens ? 1 : 0),
     prism: shape.prism ?? false,
+    dome: shape.dome ?? false,
+    travels: shape.travels ?? false,
     strength: shape.strength ?? 1,
     inset: shape.inset ?? 0,
     stretch: shape.stretch ?? 0,
@@ -717,7 +733,7 @@ export function glassFor(width: number, height: number, radius: number, shape: G
   const h = Math.round(height);
   const r = Math.min(w / 2, h / 2, Math.max(0, radius));
   const full = resolve(shape, w, h);
-  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.strength, full.inset, full.stretch, full.curl, pad, simple, fringe, box, exact].join('|');
+  const key = [w, h, Math.round(r * 2) / 2, full.kind, full.bezel.toFixed(1), full.thickness.toFixed(1), full.ior, full.zoom, full.dispersion, full.prism, full.dome, full.strength, full.inset, full.stretch, full.curl, pad, simple, fringe, box, exact].join('|');
   let baked = cache.get(key);
   if (!baked) {
     baked = bake(w, h, r, full, pad, simple, fringe, box, exact);
@@ -810,6 +826,9 @@ function idle(callback: (deadline?: IdleDeadline) => void): () => void {
 }
 
 function cornerRadius(element: HTMLElement, width: number, height: number): number {
+  // Glass that changes shape as it opens names the corner it settles into.
+  const settled = parseFloat(element.dataset.lgRadius ?? '');
+  if (settled >= 0) return settled;
   const value = getComputedStyle(element).borderTopLeftRadius;
   const n = parseFloat(value);
   if (!Number.isFinite(n)) return 0;
@@ -838,6 +857,7 @@ export function useRefraction(
   useEffect(() => {
     const element = ref.current;
     if (!element || !enabled) return;
+    if (shape.dome) return wearGlass(element, { strength: shape.strength ?? 1 });
     const live = canRefractBackdrop() && !(shape.copy && mirror);
     let cancel: (() => void) | undefined;
     let filter = '';

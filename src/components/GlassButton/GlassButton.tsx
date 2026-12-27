@@ -68,7 +68,9 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
     useRefraction(ref, {
       kind: 'surface',
       strength: level / 5,
-      bezel: Math.min(height * 0.36, 22) * Math.max(0.5, thickness),
+      dome: true,
+      bezel: Math.min(height * 0.42, 24) * Math.max(0.5, thickness),
+      thickness: height,
     });
 
     const iconOnly = icon != null && (children == null || children === false);

@@ -1,0 +1,153 @@
+/* Closed: tabs, then a circle as tall as they are. Open: a small coin, the
+   field, and a cross, all on one line. */
+.lg-dock {
+  --lg-dock-h: 62px;
+  --lg-dock-small: 48px;
+  --lg-dock-gap: 8px;
+  --lg-dock-move: 460ms cubic-bezier(0.3, 1.24, 0.42, 1);
+  position: relative;
+  height: var(--lg-dock-h);
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+}
+
+.lg-dock__tabs {
+  position: absolute;
+  inset: 0 calc(var(--lg-dock-h) + var(--lg-dock-gap)) 0 0;
+  transform-origin: 0 50%;
+  transition: scale var(--lg-dock-move), opacity 180ms ease;
+}
+
+.lg-dock__tabs > .lg-bar {
+  --lg-item-w: 0px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.lg-dock[data-searching] .lg-dock__tabs {
+  scale: 0.3 0.78;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lg-dock button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-dock__coin.lg-glass,
+.lg-dock__cross.lg-glass {
+  position: absolute;
+  top: calc((var(--lg-dock-h) - var(--lg-dock-small)) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--lg-dock-small);
+  height: var(--lg-dock-small);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.lg-dock__coin.lg-glass { left: 0; }
+.lg-dock__cross.lg-glass { right: 0; }
+
+.lg-dock[data-searching] :is(.lg-dock__coin, .lg-dock__cross).lg-glass {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 220ms ease 110ms;
+}
+
+.lg-dock__field.lg-glass {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--lg-dock-h);
+  height: var(--lg-dock-h);
+  border-radius: 999px;
+  overflow: hidden;
+  transition: width var(--lg-dock-move), height var(--lg-dock-move), top var(--lg-dock-move), right var(--lg-dock-move);
+}
+
+.lg-dock[data-searching] .lg-dock__field.lg-glass {
+  --side: calc(var(--lg-dock-small) + var(--lg-dock-gap));
+  top: calc((var(--lg-dock-h) - var(--lg-dock-small)) / 2);
+  right: var(--side);
+  width: calc(100% - var(--side) * 2);
+  height: var(--lg-dock-small);
+}
+
+.lg-dock button.lg-dock__find {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  width: var(--lg-dock-h);
+  background: none;
+  transition: width var(--lg-dock-move);
+}
+
+.lg-dock[data-searching] button.lg-dock__find {
+  width: 44px;
+}
+
+.lg-dock__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  transition: scale var(--lg-dock-move);
+}
+
+.lg-dock__icon > :is(svg, .lg-symbol) {
+  width: 100%;
+  height: 100%;
+}
+
+.lg-dock[data-searching] .lg-dock__find .lg-dock__icon {
+  scale: 0.74;
+}
+
+.lg-dock__field input {
+  position: absolute;
+  z-index: 1;
+  inset: 0 14px 0 42px;
+  width: calc(100% - 56px);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.lg-dock__field input::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+
+.lg-dock[data-searching] .lg-dock__field input {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 220ms ease 130ms;
+}
+
+.lg-dock :is(button):focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-dock { --lg-dock-move: 1ms linear; }
+}

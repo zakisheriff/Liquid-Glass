@@ -38,8 +38,7 @@
 
 .lg-button--lg {
   --lg-h: 52px;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 18px;
 }
 
 .lg-button[data-icon-only] {
@@ -97,8 +96,11 @@
 
 /* Clear: almost no frost, the backdrop reads straight through the lens. */
 .lg-button--clear {
-  --lg-glass-fill: color-mix(in srgb, var(--lg-fill) 30%, transparent);
-  --lg-glass-blur: 1.5px;
+  --lg-glass-fill: color-mix(in srgb, var(--lg-fill) var(--lg-clear-amount, 4%), transparent);
+  --lg-glass-blur: 0.4px;
+  --lg-shine: 2.2;
+  --lg-even: 1;
+  --lg-brightness: 1;
 }
 
 /* Tinted: regular glass, coloured label. */

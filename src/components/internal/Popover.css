@@ -1,0 +1,54 @@
+.lg-popover {
+  position: absolute;
+  z-index: 50;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+  text-align: left;
+}
+
+.lg-popover__glass.lg-glass {
+  --lg-glass-fill: color-mix(in srgb, var(--lg-panel-fill) 82%, transparent);
+  --lg-paint-fill: var(--lg-fill);
+  --lg-glass-blur: 14px;
+  /* Thick glass evens out light and dark behind it, so text stays readable. */
+  --lg-even: 0.66;
+  --lg-glass-shadow: 0 18px 50px rgb(0 0 0 / 0.2), 0 2px 8px rgb(0 0 0 / 0.08);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.lg-popover__content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Joins it to the button while it pours out. */
+.lg-popover__neck {
+  position: absolute;
+  background: var(--lg-panel-fill);
+  pointer-events: none;
+}
+
+/* The tip that points back at the button. */
+.lg-popover__tip {
+  position: absolute;
+  width: 26px;
+  height: 10px;
+  margin-left: -13px;
+  /* No blur of its own: a clipped backdrop shows as a square behind it. */
+  background: var(--lg-panel-fill);
+  clip-path: path('M0 0 C7 0 9 10 13 10 C17 10 19 0 26 0 Z');
+}
+
+.lg-popover__tip[data-side='bottom'] {
+  top: 100%;
+}
+
+.lg-popover__tip[data-side='top'] {
+  bottom: 100%;
+  clip-path: path('M0 10 C7 10 9 0 13 0 C17 0 19 10 26 10 Z');
+}

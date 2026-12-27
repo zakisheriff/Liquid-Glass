@@ -1,0 +1,21 @@
+.lg-select .lg-button__label {
+  gap: 10px;
+}
+
+.lg-select__value {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.lg-select__value::after {
+  content: attr(data-widest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.lg-select .lg-menu-trigger svg {
+  flex: none;
+  margin-right: -4px;
+  opacity: 0.75;
+}

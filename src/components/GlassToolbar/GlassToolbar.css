@@ -1,0 +1,75 @@
+.lg-toolbar {
+  --lg-h: 44px;
+  display: inline-flex;
+  align-items: center;
+  height: var(--lg-h);
+  padding: 0 4px;
+  border-radius: calc(var(--lg-h) / 2);
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lg-toolbar--sm { --lg-h: 36px; }
+.lg-toolbar--lg { --lg-h: 52px; }
+
+/* One button on its own: a circle, or a pill for text. */
+.lg-toolbar:has(> .lg-toolbar__item:only-of-type) {
+  padding: 0;
+}
+
+.lg-toolbar__item {
+  display: inline-grid;
+  place-items: center;
+  height: calc(var(--lg-h) - 8px);
+  min-width: calc(var(--lg-h) - 2px);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: calc(var(--lg-h) * 0.375);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 220ms ease, opacity 220ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-toolbar__item:only-of-type {
+  height: 100%;
+  min-width: var(--lg-h);
+}
+
+.lg-toolbar__item[data-text] {
+  padding: 0 14px;
+}
+
+.lg-toolbar__item > :is(svg, .lg-symbol, span) {
+  width: calc(var(--lg-h) * 0.5);
+  height: calc(var(--lg-h) * 0.5);
+}
+
+@media (hover: hover) {
+  .lg-toolbar__item:hover:not(:disabled, :only-of-type) {
+    background: color-mix(in srgb, var(--lg-fg) 9%, transparent);
+    transition-duration: 120ms;
+  }
+}
+
+.lg-toolbar__item:active:not(:disabled) {
+  background: color-mix(in srgb, var(--lg-fg) 16%, transparent);
+  transition-duration: 40ms;
+}
+
+.lg-toolbar__item:focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: -2px;
+}
+
+.lg-toolbar__item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

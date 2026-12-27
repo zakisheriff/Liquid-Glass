@@ -37,6 +37,7 @@ interface State {
 const active = new Set<State>();
 let frame = 0;
 let last = 0;
+let stepping = false;
 
 function step(s: State, dt: number) {
   const x = s.value - s.target;
@@ -74,8 +75,11 @@ function step(s: State, dt: number) {
 
 function loop(time: number) {
   frame = 0;
-  const dt = Math.min(0.064, Math.max(0, (time - last) / 1000));
+  // Solved exactly, so a slow frame can take its whole time in one step: springs
+  // keep real time on a busy machine instead of running in slow motion.
+  const dt = Math.min(0.25, Math.max(0, (time - last) / 1000));
   last = time;
+  stepping = true;
   // A snapshot: an update may wake another spring (a drag feeding its
   // jelly), which must wait for the next frame rather than be revisited.
   for (const s of [...active]) {
@@ -87,6 +91,7 @@ function loop(time: number) {
     }
     s.onUpdate(s.value, s.velocity);
   }
+  stepping = false;
   // A spring woken during this pass has already queued the next frame;
   // queueing another would double the loop every frame.
   if (active.size && !frame) frame = requestAnimationFrame(loop);
@@ -94,7 +99,10 @@ function loop(time: number) {
 
 function wake() {
   if (frame) return;
-  last = performance.now();
+  // Woken from inside a step (a slide feeding its stretch), the clock is already
+  // running. Restarting it here would swallow the frame, and once frames are slow
+  // every spring would stand still.
+  if (!stepping) last = performance.now();
   frame = requestAnimationFrame(loop);
 }
 
@@ -195,6 +203,36 @@ export function createJelly(onUpdate: (stretch: number) => void, max: number, sp
     },
     tune(next: SpringConfig) {
       spring.tune(next);
+    },
+    stop() {
+      spring.stop();
+    },
+  };
+}
+
+/**
+ * Stretch from a change of pace: a droplet draws out as it sets off, runs
+ * round at an even speed, and is pressed together as it brakes. Feed it the
+ * velocity on every frame of the travel.
+ */
+export function createSurge(onUpdate: (stretch: number) => void, config: SpringConfig, reach: number, scale: number) {
+  const spring = createSpring(0, config, (value) => onUpdate(value));
+  let pace = 0;
+  let gain = 0;
+  let at = 0;
+  return {
+    feed(velocity: number) {
+      const now = performance.now();
+      const dt = (now - at) / 1000;
+      at = now;
+      if (dt > 0.1) pace = gain = 0;
+      const step = clamp(dt, 0.004, 0.034);
+      // Evened out over a few frames: pointer events don't arrive evenly.
+      const before = pace;
+      pace += (Math.abs(velocity) - pace) * (1 - Math.exp(-step / 0.035));
+      gain += ((pace - before) / step - gain) * (1 - Math.exp(-step / 0.03));
+      if (velocity === 0) gain = 0;
+      spring.set(reach * Math.tanh(gain / scale));
     },
     stop() {
       spring.stop();

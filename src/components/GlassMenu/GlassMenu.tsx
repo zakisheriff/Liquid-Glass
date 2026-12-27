@@ -1,8 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createSpring, clamp, springFrom } from '../../engine/spring';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import GlassSurface, { GlassGroup } from '../../engine/glass/GlassSurface';
 import { haptic } from '../../engine/haptics';
-import { usePress } from '../../engine/press';
-import { GlassButton } from '../GlassButton';
+import { createMelt, type Melt, type MeltSizes } from '../../engine/melt';
+import { createSpring, springFrom } from '../../engine/spring';
 import './GlassMenu.css';
 
 export interface GlassMenuItem {
@@ -17,32 +17,34 @@ export interface GlassMenuItem {
   checked?: boolean;
   /** Red label for irreversible actions. */
   destructive?: boolean;
+  /** A line above this item, to start a new group. */
+  separator?: boolean;
+  /** Sits in the row of icons across the top, its label underneath. */
+  compact?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
 }
 
 export interface GlassMenuProps {
   /** Icon for the trigger button (e.g. an ellipsis). */
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
+  /** Text for the trigger button, instead of (or beside) an icon. */
+  label?: React.ReactNode;
   items: GlassMenuItem[];
   /** Accessible name for the trigger. */
   'aria-label': string;
-  /** Which edge of the trigger the menu grows from. Default 'end' (right). */
-  align?: 'start' | 'end';
+  /** Which edge of the trigger the menu grows from, or its middle. Default 'end' (right). */
+  align?: 'start' | 'center' | 'end';
   /** Trigger size, as for GlassButton. Default 'md'. */
   size?: 'sm' | 'md' | 'lg';
-  /** Menu width in px. Default 230. */
+  /** Menu width in px. Default 250. */
   width?: number;
   /** Trailing checkmark icon. */
   check?: React.ReactNode;
+  /** Side the checkmark sits on. `start` lines every label up after it. Default 'end'. */
+  checkSide?: 'start' | 'end';
   className?: string;
 }
-
-const OPEN = springFrom(0.36, 0.74);
-/** Underdamped, so the droplet lands in the button with a slight jiggle. */
-const CLOSE = springFrom(0.42, 0.66);
-const FADE = springFrom(0.24, 1);
-const FADE_OUT = springFrom(0.2, 1);
 
 const Tick = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -50,284 +52,365 @@ const Tick = () => (
   </svg>
 );
 
+const HEIGHTS = { sm: 36, md: 44, lg: 52 };
+/** Held this long, the button opens; let go sooner and it opens all the same. */
+const HOLD = 110;
+/** A finger that moves further than this is sliding along the rows. */
+const SLOP = 10;
+const GLIDE = springFrom(0.22, 0.9);
+
+/** Listens to a number without rendering whatever is around it. */
+type Tell = React.MutableRefObject<(value: number) => void>;
+
+const Melted = ({ tell, children, ...rest }: { tell: Tell; children: React.ReactNode; className?: string }) => {
+  const [merge, setMerge] = useState(0);
+  tell.current = setMerge;
+  return <GlassGroup {...rest} merge={merge}>{children}</GlassGroup>;
+};
+
+const Rounded = ({ tell, start, children, bare }: { tell: Tell; start: number; children: React.ReactNode; bare: boolean }) => {
+  const [corner, setCorner] = useState(start);
+  tell.current = setCorner;
+  return (
+    <GlassSurface width="100%" height="100%" borderRadius={corner} adaptive={false} intro={false} bare={bare}>
+      <div className="lg-menu__clip" style={{ borderRadius: corner }}>{children}</div>
+    </GlassSurface>
+  );
+};
+
 /**
- * iOS 26 pull-down menu. The glass button itself grows into the menu from its
- * corner, its items sharpening out of a blur as it opens, and on close the
- * menu folds back down into the button.
+ * iOS 26 pull-down menu. The button shrinks to a drop that pours into the
+ * menu, and on close the menu gathers back into it. Press and slide straight
+ * to an item, or tap to open and tap to pick.
  */
 export const GlassMenu: React.FC<GlassMenuProps> = ({
   icon,
+  label,
   items,
   'aria-label': ariaLabel,
-  align = 'end',
+  align: wanted = 'end',
   size = 'md',
-  width = 230,
+  width = 250,
   check,
+  checkSide = 'end',
   className,
 }) => {
+  const id = useId();
   const [open, setOpen] = useState(false);
+  // Still pouring, or open: the button is out of the page's flow.
   const [mounted, setMounted] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const [spent, setSpent] = useState(false);
+  const [active, setActive] = useState(-1);
   const anchorRef = useRef<HTMLSpanElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const faceRef = useRef<HTMLSpanElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const spring = useRef<ReturnType<typeof createSpring> | null>(null);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
+  const listRef = useRef<HTMLDivElement>(null);
+  const lightRef = useRef<HTMLSpanElement>(null);
+  const melt = useRef<Melt | null>(null);
+  const sizes = useRef<MeltSizes | null>(null);
+  const blend: Tell = useRef(() => {});
+  const corner: Tell = useRef(() => {});
+  const press = useRef<{ id: number; x: number; y: number; moved: boolean; row: boolean } | null>(null);
+  const timers = useRef<{ open?: ReturnType<typeof setTimeout>; light?: ReturnType<typeof setTimeout> }>({});
+  const tall = HEIGHTS[size];
 
-  // Held, the open menu behaves like any glass button: it swells and is drawn
-  // out toward the finger, then wobbles back.
-  usePress(surfaceRef, { grow: 0.035, lean: 6, stretch: 0.1, disabled: !mounted });
-
-  useEffect(() => {
-    if (open) {
-      setMounted(true);
-      // Reopened mid-close: grow back out from wherever the droplet is.
-      if (spring.current) {
-        spring.current.tune(OPEN);
-        spring.current.set(1);
-      }
-    } else if (spring.current) {
-      spring.current.tune(CLOSE);
-      spring.current.set(0);
+  const show = (keyed = false) => {
+    if (open) return;
+    haptic();
+    if (!mounted) {
+      const box = triggerRef.current!.getBoundingClientRect();
+      const wide = triggerRef.current!.offsetWidth;
+      // Grows from the other edge when this one would run off the screen.
+      const right = box.left + width <= window.innerWidth - 8;
+      const left = box.right - width >= 8;
+      const middle = (box.left + box.right) / 2;
+      const centred = middle - width / 2 >= 8 && middle + width / 2 <= window.innerWidth - 8;
+      const side = wanted === 'center' && centred ? 'center' : wanted === 'start' ? (right || !left ? 'start' : 'end') : left || !right ? 'end' : 'start';
+      const menu = Math.max(wide, Math.min(width, window.innerWidth - 24));
+      sizes.current = { wide, tall, menu, deep: 0, left: side === 'start' ? 0 : side === 'end' ? wide - menu : (wide - menu) / 2 };
     }
-  }, [open]);
+    setMounted(true);
+    setOpen(true);
+    setActive(keyed ? Math.max(0, items.findIndex((item) => !item.disabled)) : -1);
+  };
+
+  const hide = (keyed = false) => {
+    press.current = null;
+    setActive(-1);
+    setOpen(false);
+    if (keyed) triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const choose = (index: number) => {
+    const item = items[index];
+    if (!item || item.disabled) return;
+    haptic();
+    item.onSelect?.();
+    hide(true);
+  };
 
   useLayoutEffect(() => {
     if (!mounted) return;
-    const surface = surfaceRef.current!;
-    const panel = panelRef.current!;
-    const content = contentRef.current!;
-    const trigger = triggerRef.current!;
-    const w = trigger.offsetWidth;
-    const h = trigger.offsetHeight;
-    const W = Math.max(w, Math.min(width, window.innerWidth - 24));
-    content.style.width = `${W}px`;
-    const H = Math.max(h, content.offsetHeight);
-    // The glass keeps its final size and morphs with a transform from the
-    // trigger's corner. Resizing a backdrop-filtered layer every frame makes
-    // Safari paint stray colours along its edges.
-    surface.style.width = `${W}px`;
-    surface.style.height = `${H}px`;
-    const end = align === 'end';
-    // The live droplet outline, shared by the glass and the items above it.
-    const box = { cw: w, ch: h, r: h / 2 };
-    let scaleNow = 1;
-    let closing = false;
-    const clipContent = () => {
-      // Items are scaled about the trigger's corner; clip in their own units.
-      const k = scaleNow;
-      const right = Math.max(0, W - box.cw / k);
-      const bottom = Math.max(0, H - box.ch / k);
-      content.style.clipPath = box.cw >= W - 0.5 && box.ch >= H - 0.5 && k === 1
-        ? ''
-        : `inset(0 ${end ? 0 : right}px ${bottom}px ${end ? right : 0}px round ${box.r / k}px)`;
-    };
-    const shape = (p: number) => {
-      const cw = Math.max(1, w + (W - w) * p);
-      const ch = Math.max(1, h + (H - h) * p);
-      const sx = cw / W;
-      const sy = ch / H;
-      panel.style.transform = `scale(${sx}, ${sy})`;
-      // In flight it's a round droplet (fully rounded on its short side) and
-      // only squares off into the menu's corners as it lands. The radius is
-      // given in the panel's own, unscaled units.
-      const land = clamp((p - 0.5) / 0.5, 0, 1);
-      const r = (Math.min(cw, ch) / 2) * (1 - land) + 24 * land;
-      panel.style.borderRadius = `${r / sx}px / ${r / sy}px`;
-      box.cw = cw;
-      box.ch = ch;
-      box.r = r;
-      clipContent();
-      // Near the button's size the two shapes coincide, so the button and the
-      // menu cross-fade there: the button melts into the menu on open and
-      // reappears inside the shrinking droplet on close.
-      // Closing, the button starts showing through early so the droplet
-      // never sits as a blank pill between the items and the label.
-      const k = clamp(p / (closing ? 0.7 : 0.35), 0, 1);
-      panel.style.opacity = String(closing ? Math.min(1, k * 1.4) : k);
-      trigger.style.opacity = String(1 - k);
-      // Past the button's size the close overshoots: the button squashes
-      // and springs back as part of the same motion.
-      trigger.style.scale = closing && p < -0.0005 ? `${1 - p * 0.6} ${1 + p * 1.2}` : '';
-    };
-    // The items ride above the glass on their own layer: they grow out of a
-    // blur as the droplet lands, on a critically damped curve so they sharpen
-    // once and stay sharp.
-    const reveal = (q: number) => {
-      const t = clamp(q, 0, 1);
-      const blur = 9 * (1 - t) ** 2.5;
-      content.style.opacity = String(t);
-      scaleNow = t < 0.999 ? 0.82 + 0.18 * t : 1;
-      content.style.scale = scaleNow === 1 ? '' : String(scaleNow);
-      clipContent();
-      content.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none';
-    };
-    shape(0);
-    reveal(0);
-    const s = createSpring(0, OPEN, (p, v) => {
-      shape(p);
-      // Unmount only once the landing jiggle has fully settled.
-      if (s.target === 0 && p === 0 && v === 0) {
-        trigger.style.opacity = '';
-        trigger.style.scale = '';
-        setMounted(false);
-      }
+    const list = listRef.current!;
+    const size = (sizes.current = { ...sizes.current!, deep: Math.max(tall, list.offsetHeight) });
+    const anchor = anchorRef.current!;
+    anchor.style.width = `${size.wide}px`;
+    anchor.style.height = `${size.tall}px`;
+    const made = createMelt({
+      button: dropRef.current!,
+      face: faceRef.current!,
+      menu: surfaceRef.current!,
+      list,
+      onBlend: (px) => blend.current(px),
+      onCorner: (px) => corner.current(px),
+      onCovered: setCovered,
+      onSpent: setSpent,
+      onGone: () => setMounted(false),
+    }, size);
+    melt.current = made;
+    made.paint();
+    const watch = new ResizeObserver(() => {
+      const deep = Math.max(tall, list.offsetHeight);
+      if (deep !== sizes.current!.deep) made.resize((sizes.current = { ...sizes.current!, deep }));
     });
-    const fade = createSpring(0, FADE, reveal);
-    spring.current = {
-      ...s,
-      tune: s.tune,
-      set(target: number, instant?: boolean) {
-        closing = target === 0;
-        // A closing menu lets clicks through to the button beneath it.
-        surface.style.pointerEvents = closing ? 'none' : '';
-        fade.tune(target ? FADE : FADE_OUT);
-        fade.set(target, instant);
-        s.set(target, instant);
-      },
-    } as typeof s;
-    spring.current.set(1);
-    content.querySelector<HTMLElement>('[role^="menuitem"]:not([disabled])')?.focus({ preventScroll: true });
+    watch.observe(list);
+    const parts = [dropRef.current!, faceRef.current!];
     return () => {
-      s.stop();
-      fade.stop();
-      spring.current = null;
-      trigger.style.opacity = '';
-      trigger.style.scale = '';
+      made.stop();
+      watch.disconnect();
+      melt.current = null;
+      // Back in the flow, at its own size.
+      for (const part of parts) part.removeAttribute('style');
+      anchor.style.width = anchor.style.height = '';
+      setCovered(false);
+      setSpent(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted]);
 
-  // Slide a finger across the items: the one beneath it lights up, and
-  // letting go there picks it, as on iOS.
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!melt.current) return;
+    if (open) {
+      melt.current.grow();
+      listRef.current?.focus({ preventScroll: true });
+    } else melt.current.shrink();
+  }, [open, mounted]);
+
+  // The light behind the row under the finger glides from one to the next.
+  const glide = useRef<{ go(to: number[], instant: boolean): void; stop(): void } | null>(null);
+  const lit = useRef(-1);
+  useLayoutEffect(() => {
     if (!mounted) return;
-    const panel = surfaceRef.current!;
-    let held: number | null = null;
-    let hot: HTMLElement | null = null;
-    const itemAt = (x: number, y: number) =>
-      (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('.lg-menu__item:not(:disabled)') ?? null;
-    const light = (next: HTMLElement | null) => {
-      if (next === hot) return;
-      hot?.removeAttribute('data-active');
-      hot = next;
-      if (hot) {
-        hot.setAttribute('data-active', '');
-        haptic();
-      }
+    const at = [0, 0, 0, 0];
+    const draw = () => {
+      if (lightRef.current) Object.assign(lightRef.current.style, { transform: `translate(${at[0]}px, ${at[1]}px)`, width: `${at[2]}px`, height: `${at[3]}px` });
     };
+    const springs = at.map((_, i) => createSpring(0, GLIDE, (value) => {
+      at[i] = value;
+      draw();
+    }));
+    glide.current = {
+      go: (to, instant) => springs.forEach((spring, i) => spring.set(to[i], instant)),
+      stop: () => springs.forEach((spring) => spring.stop()),
+    };
+    return () => {
+      glide.current?.stop();
+      glide.current = null;
+      lit.current = -1;
+    };
+  }, [mounted]);
+  useLayoutEffect(() => {
+    const row = active < 0 ? null : listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    if (row) {
+      glide.current?.go([row.offsetLeft, row.offsetTop, row.offsetWidth, row.offsetHeight], lit.current < 0);
+      if (lit.current !== active) haptic();
+    }
+    lit.current = active;
+  }, [active, mounted]);
+
+  const rowAt = useCallback((x: number, y: number) => {
+    const row = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('.lg-menu__item');
+    return row && listRef.current?.contains(row) && row.getAttribute('aria-disabled') !== 'true' ? Number(row.dataset.index) : -1;
+  }, []);
+
+  const now = useRef({ open, show, hide, choose });
+  now.current = { open, show, hide, choose };
+
+  useEffect(() => {
+    const pending = timers.current;
     const down = (event: PointerEvent) => {
-      if (!event.isPrimary || event.button !== 0) return;
-      held = event.pointerId;
-      hot = null;
-      light(itemAt(event.clientX, event.clientY));
+      if (now.current.open && !anchorRef.current?.contains(event.target as Node)) now.current.hide();
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerId === held) light(itemAt(event.clientX, event.clientY));
+      const held = press.current;
+      if (!now.current.open) return;
+      if (!held || held.id !== event.pointerId) {
+        if (event.pointerType === 'mouse' && !held) setActive(rowAt(event.clientX, event.clientY));
+        return;
+      }
+      if (Math.hypot(event.clientX - held.x, event.clientY - held.y) > SLOP) held.moved = true;
+      if (held.moved) setActive(rowAt(event.clientX, event.clientY));
     };
     const up = (event: PointerEvent) => {
-      if (event.pointerId !== held) return;
-      held = null;
-      const target = hot;
-      light(null);
-      const index = target ? Number(target.dataset.index) : -1;
-      const item = itemsRef.current[index];
-      if (item && !item.disabled) {
-        event.preventDefault();
-        haptic();
-        item.onSelect?.();
-        setOpen(false);
-      }
+      const held = press.current;
+      if (held?.id !== event.pointerId) return;
+      press.current = null;
+      clearTimeout(pending.light);
+      if (!now.current.open || !(held.row || held.moved)) return;
+      const next = rowAt(event.clientX, event.clientY);
+      if (next >= 0) now.current.choose(next);
+      else setActive(-1);
     };
     const cancel = (event: PointerEvent) => {
-      if (event.pointerId !== held) return;
-      held = null;
-      light(null);
+      if (press.current?.id !== event.pointerId) return;
+      press.current = null;
+      clearTimeout(pending.open);
+      clearTimeout(pending.light);
+      setActive(-1);
     };
-    // Touch drags must not scroll the page while scrubbing the menu.
-    const hold = (event: TouchEvent) => {
-      if (held !== null && event.cancelable) event.preventDefault();
-    };
-    panel.addEventListener('pointerdown', down);
+    document.addEventListener('pointerdown', down, true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
-    panel.addEventListener('touchmove', hold, { passive: false });
     return () => {
-      panel.removeEventListener('pointerdown', down);
+      document.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
-      panel.removeEventListener('touchmove', hold);
+      clearTimeout(pending.open);
+      clearTimeout(pending.light);
     };
-  }, [mounted]);
+  }, [rowAt]);
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!anchorRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus({ preventScroll: true });
-      }
-    };
-    document.addEventListener('pointerdown', outside, true);
-    window.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('pointerdown', outside, true);
-      window.removeEventListener('keydown', key);
-    };
-  }, [open]);
-
-  const select = (item: GlassMenuItem) => {
-    haptic();
-    item.onSelect?.();
-    setOpen(false);
+  const grab = (event: React.PointerEvent, row: boolean) => {
+    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, row };
   };
 
+  const onTrigger = (event: React.PointerEvent) => {
+    if (event.button || open) return;
+    grab(event, false);
+    clearTimeout(timers.current.open);
+    timers.current.open = setTimeout(() => now.current.show(), HOLD);
+  };
+
+  const onRow = (event: React.PointerEvent) => {
+    if (event.button || !open) return;
+    grab(event, true);
+    const row = rowAt(event.clientX, event.clientY);
+    clearTimeout(timers.current.light);
+    timers.current.light = setTimeout(() => press.current?.row && !press.current.moved && setActive(row), 120);
+  };
+
+  const onTriggerKey = (event: React.KeyboardEvent) => {
+    if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    if (!event.repeat) show(true);
+  };
+
+  const onListKey = (event: React.KeyboardEvent) => {
+    const { key } = event;
+    if (key === 'Tab') return hide();
+    const able = items.map((item, i) => (item.disabled ? -1 : i)).filter((i) => i >= 0);
+    const step = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[key];
+    const picked = items.findIndex((item) => item.checked);
+    if (step) {
+      const from = able.indexOf(active);
+      setActive(from < 0 ? (picked >= 0 ? picked : step > 0 ? able[0] : able[able.length - 1]) : able[Math.min(able.length - 1, Math.max(0, from + step))]);
+    } else if (key === 'Home') setActive(able[0]);
+    else if (key === 'End') setActive(able[able.length - 1]);
+    else if (key === 'Enter' || key === ' ') choose(active);
+    else if (key === 'Escape') hide(true);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const compact = items.some((item) => item.compact);
+  const tick = (item: GlassMenuItem) => (
+    <span className="lg-menu__check" data-side={checkSide}>{item.checked && (check ?? <Tick />)}</span>
+  );
+  const row = (item: GlassMenuItem, index: number) => (
+    <React.Fragment key={index}>
+      {item.separator && !item.compact && <div className="lg-menu__separator" role="separator" />}
+      <div
+        id={`${id}-${index}`}
+        // A pickable item (one with `checked` set) reports its state.
+        role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+        aria-checked={item.checked === undefined ? undefined : item.checked}
+        aria-disabled={item.disabled || undefined}
+        className="lg-menu__item"
+        data-compact={item.compact ? '' : undefined}
+        data-destructive={item.destructive ? '' : undefined}
+        data-index={index}
+        // Pointers pick as they let go; this is for assistive technology.
+        onClick={(event) => {
+          if (event.detail === 0) choose(index);
+        }}
+      >
+        {checkSide === 'start' && item.checked !== undefined && tick(item)}
+        {item.icon != null && <span className="lg-menu__icon">{item.icon}</span>}
+        <span className="lg-menu__label">{item.label}</span>
+        {checkSide === 'end' && item.checked && tick(item)}
+      </div>
+    </React.Fragment>
+  );
+  const iconOnly = icon != null && (label == null || label === false);
+
   return (
-    <span ref={anchorRef} className={['lg-menu-anchor', className].filter(Boolean).join(' ')} data-align={align}>
-      <GlassButton
-        ref={triggerRef}
-        size={size}
-        icon={icon}
-        aria-label={ariaLabel}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      />
-      {mounted && (
-        <div ref={surfaceRef} className="lg-menu-surface">
-          <div ref={panelRef} className="lg-glass lg-menu" data-liquid-glass="" aria-hidden="true" />
-          <div ref={contentRef} className="lg-menu__content" role="menu" aria-label={ariaLabel}>
-            {items.map((item, index) => (
-              <button
-                key={index}
-                type="button"
-                // A pickable item (one with `checked` set) reports its state.
-                role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-                aria-checked={item.checked === undefined ? undefined : item.checked}
-                className="lg-menu__item"
-                data-destructive={item.destructive ? '' : undefined}
-                data-index={index}
-                disabled={item.disabled}
-                onClick={(event) => {
-                  // Pointer picks are handled on release; this is keyboard.
-                  if (event.detail === 0) select(item);
-                }}
-              >
-                {item.icon != null && <span className="lg-menu__icon">{item.icon}</span>}
-                <span className="lg-menu__label">{item.label}</span>
-                {item.checked && <span className="lg-menu__check">{check ?? <Tick />}</span>}
-              </button>
-            ))}
-          </div>
+    <span ref={anchorRef} className={['lg-menu-anchor', className].filter(Boolean).join(' ')} data-pouring={mounted ? '' : undefined}>
+      <Melted tell={blend} className="lg-menu-group">
+        <div ref={dropRef} className="lg-menu-drop">
+          <GlassSurface width="100%" height="100%" borderRadius={tall / 2} adaptive={false} intro={false} bare={covered}>
+            <button
+              ref={triggerRef}
+              type="button"
+              className={`lg-button lg-button--${size} lg-menu-trigger`}
+              data-icon-only={iconOnly ? '' : undefined}
+              aria-label={ariaLabel}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              aria-controls={open ? id : undefined}
+              tabIndex={open ? -1 : 0}
+              onPointerDown={onTrigger}
+              onKeyDown={onTriggerKey}
+              onClick={(event) => {
+                if (event.detail === 0) show(true);
+              }}
+            >
+              <span ref={faceRef} className="lg-menu-face">
+                {icon != null && <span className="lg-button__icon">{icon}</span>}
+                {!iconOnly && label != null && <span className="lg-button__label">{label}</span>}
+              </span>
+            </button>
+          </GlassSurface>
         </div>
-      )}
+        {mounted && (
+          <div ref={surfaceRef} className="lg-menu-surface" style={{ pointerEvents: open ? undefined : 'none' }}>
+            <Rounded tell={corner} start={tall / 2} bare={spent}>
+              <div
+                ref={listRef}
+                id={id}
+                className="lg-menu__content"
+                role="menu"
+                aria-label={ariaLabel}
+                aria-activedescendant={active < 0 ? undefined : `${id}-${active}`}
+                tabIndex={-1}
+                style={{ width: sizes.current?.menu }}
+                onPointerDown={onRow}
+                onKeyDown={onListKey}
+              >
+                <span ref={lightRef} className="lg-menu__light" data-on={active >= 0 ? '' : undefined} aria-hidden="true" />
+                {compact && <div className="lg-menu__row" role="none">{items.map((item, index) => item.compact && row(item, index))}</div>}
+                {compact && items.some((item) => !item.compact) && <div className="lg-menu__separator" role="separator" />}
+                {items.map((item, index) => !item.compact && row(item, index))}
+              </div>
+            </Rounded>
+          </div>
+        )}
+      </Melted>
     </span>
   );
 };

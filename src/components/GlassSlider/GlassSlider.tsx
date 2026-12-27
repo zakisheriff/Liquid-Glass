@@ -1,6 +1,7 @@
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
+import GlassSurface, { GlassLens } from '../../engine/glass/GlassSurface';
 import { SPRINGS, clamp, createSpring, rubberband } from '../../engine/spring';
-import { canRefractBackdrop, useRefraction } from '../../engine/refraction';
+import { useRefraction } from '../../engine/refraction';
 import { haptic } from '../../engine/haptics';
 import { guardSelection } from '../../engine/selection';
 import './GlassSlider.css';
@@ -56,17 +57,16 @@ export const GlassSlider = React.forwardRef<HTMLInputElement, GlassSliderProps>(
   ) => {
     const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-    const thumbRef = useRef<HTMLSpanElement>(null);
-    const faceRef = useRef<HTMLSpanElement>(null);
     const blockRef = useRef<HTMLDivElement>(null);
     /** How far (px) the finger has dragged past either end; drives overscroll. */
     const pastRef = useRef(0);
     useImperativeHandle(forwardedRef, () => inputRef.current!);
 
-    // Sliding is relative, like iOS: touching the track never jumps the value,
-    // only moving the finger changes it. A numeric step remains an explicit
-    // opt-in, and the native range still owns keyboard/accessibility.
+    // The block slides relative to the finger, like iOS: touching it never jumps
+    // the value, only moving does. A numeric step remains an explicit opt-in,
+    // and the native range still owns keyboard/accessibility.
     useEffect(() => {
+      if (showThumb) return;
       const input = inputRef.current!;
       const root = rootRef.current!;
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -97,9 +97,8 @@ export const GlassSlider = React.forwardRef<HTMLInputElement, GlassSliderProps>(
         // blur it on iOS. Pointer capture, not input focus, owns the gesture.
         if (event.pointerType !== 'touch') input.focus({ preventScroll: true });
         const box = root.getBoundingClientRect();
-        const inset = showThumb ? 19 * box.width / root.offsetWidth : 0;
         const from = max > min ? clamp((input.valueAsNumber - min) / (max - min), 0, 1) : 0;
-        drag = { id: event.pointerId, x: event.clientX, from, travel: Math.max(1, box.width - inset * 2) };
+        drag = { id: event.pointerId, x: event.clientX, from, travel: Math.max(1, box.width) };
         pastRef.current = 0;
         root.dataset.dragging = '';
         root.setPointerCapture(event.pointerId);
@@ -145,101 +144,22 @@ export const GlassSlider = React.forwardRef<HTMLInputElement, GlassSliderProps>(
     }, [min, max, step, showThumb]);
 
     const strength = Math.max(1, Math.min(10, intensity)) / 5;
-    // Safari/Firefox draw the magnified rail as a copy inside the thumb.
-    const [mirrored, setMirrored] = React.useState(false);
-    useEffect(() => setMirrored(!canRefractBackdrop()), []);
     const progress = max > min ? clamp((Number(value) - min) / (max - min), 0, 1) : 0;
+    useRefraction(blockRef, { kind: 'surface', strength, dome: true, bezel: 24, thickness: 44 }, !showThumb);
 
-    // iOS magnifies the rail ~2× inside the lifted thumb.
-    // Only the band around the rail bends; above and below it the lens stays
-    // clear, so its rim doesn't drag a sliver of the fill to the top edge.
-    useRefraction(thumbRef, { kind: 'lens', zoom: 1.95, bezel: 7, thickness: 16, strength, dispersion: 0.6, inset: 11 }, showThumb, rootRef, () =>
-      parseFloat(rootRef.current?.style.getPropertyValue('--lg-lift') || '0') > 0.01,
-    );
-    useRefraction(blockRef, { kind: 'surface', strength }, !showThumb);
-
-    // Thumb lift (thin slider)
-    useEffect(() => {
-      if (!showThumb) return;
+    // The lens says how far along it is; the native range says what that is worth.
+    const slide = (fraction: number) => {
       const input = inputRef.current!;
-      const thumb = thumbRef.current!;
-      const face = faceRef.current!;
-      const root = rootRef.current!;
-      const v = { lift: 0, stretch: 0, over: 0 };
-      const paint = () => {
-        const s = 0.655 + 0.345 * v.lift;
-        // Pulled past an end, the lens slides a little further and stretches
-        // toward the finger, then springs back on release.
-        const pull = (Math.abs(v.over) / 58) * 0.6;
-        thumb.style.scale = `${s * (1 + v.stretch + pull)} ${s * (1 - v.stretch * 0.5 - pull * 0.4)}`;
-        face.style.opacity = String(1 - clamp(v.lift, 0, 1) * 0.92);
-        root.style.setProperty('--lg-lift', String(clamp(v.lift, 0, 1)));
-        root.style.setProperty('--lg-over', `${v.over.toFixed(2)}px`);
-        if (v.lift < 0.01 && lift.target === 0) delete root.dataset.lifted;
-      };
-      const lift = createSpring(0, SPRINGS.lift, (x) => {
-        v.lift = x;
-        paint();
-      });
-      const stretch = createSpring(0, SPRINGS.release, (x) => {
-        v.stretch = x;
-        paint();
-      });
-      const over = createSpring(0, SPRINGS.release, (x) => {
-        v.over = x;
-        paint();
-      });
-      paint();
-      let lastX = 0;
-      let lastT = 0;
-      const down = (event: PointerEvent) => {
-        if (input.disabled || !event.isPrimary || event.button !== 0) return;
-        lastX = event.clientX;
-        lastT = event.timeStamp;
-        root.dataset.lifted = '';
-        lift.tune(SPRINGS.lift);
-        lift.set(1);
-        haptic();
-      };
-      const move = (event: PointerEvent) => {
-        if (lift.target !== 1) return;
-        const dt = Math.max(1, event.timeStamp - lastT);
-        const speed = Math.abs(event.clientX - lastX) / dt;
-        lastX = event.clientX;
-        lastT = event.timeStamp;
-        stretch.tune(SPRINGS.drag);
-        stretch.set(clamp(speed * 0.015, 0, 0.035));
-        over.tune(SPRINGS.drag);
-        over.set(rubberband(pastRef.current, 12, 0.5));
-      };
-      const up = () => {
-        if (lift.target === 0) return;
-        lift.tune(SPRINGS.settle);
-        lift.set(0);
-        stretch.tune(SPRINGS.release);
-        stretch.set(0);
-        over.tune(SPRINGS.release);
-        over.set(0);
-      };
-      root.addEventListener('pointerdown', down);
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
-      window.addEventListener('pointercancel', up);
-      root.addEventListener('lostpointercapture', up);
-      window.addEventListener('blur', up);
-      return () => {
-        lift.stop();
-        stretch.stop();
-        over.stop();
-        root.removeEventListener('pointerdown', down);
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-        window.removeEventListener('pointercancel', up);
-        root.removeEventListener('lostpointercapture', up);
-        window.removeEventListener('blur', up);
-        delete root.dataset.lifted;
-      };
-    }, [showThumb]);
+      if (max <= min || input.disabled) return;
+      let next = min + clamp(fraction, 0, 1) * (max - min);
+      const increment = Number(step);
+      if (step !== 'any' && increment > 0) next = clamp(min + Math.round((next - min) / increment) * increment, min, max);
+      next = Number(next.toFixed(6));
+      if (next === input.valueAsNumber) return;
+      // The native setter, so React and consumers see one real input event.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, String(next));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
 
     // Block stretch (Control Center style): swells on touch, rubber-bands past the ends.
     useEffect(() => {
@@ -359,17 +279,14 @@ export const GlassSlider = React.forwardRef<HTMLInputElement, GlassSliderProps>(
         ref={rootRef}
         className={['lg-slider', className].filter(Boolean).join(' ')}
         data-liquid-glass=""
-        data-mirror={mirrored ? '' : undefined}
         style={vars}
       >
-        <span className="lg-slider__rail" aria-hidden="true">
-          <span className="lg-slider__fill" />
-        </span>
-        <span className="lg-slider__thumb-slot" aria-hidden="true">
-          <span ref={thumbRef} className="lg-glass lg-slider__thumb" data-lg-mirror-bare="">
-            <span ref={faceRef} className="lg-slider__face" />
+        <GlassSurface bare width="100%" height={44} borderRadius={22} refraction={strength}>
+          <span className="lg-slider__rail">
+            <span className="lg-slider__fill" />
           </span>
-        </span>
+          <GlassLens control="slider" value={progress} onChange={slide} />
+        </GlassSurface>
         {input}
       </div>
     );

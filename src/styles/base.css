@@ -4,6 +4,8 @@
   /* Empty on dark, unset on light: lets a rule pick between two values. */
   --lg-on-dark: initial;
   --lg-bend-ease: 0;
+  --lg-outline: rgb(20 30 50 / 0.07);
+  --lg-clear-amount: 8%;
   --lg-clear-lens-fill: initial;
   --lg-fg: rgb(0 0 0 / 0.88);
   --lg-fg-muted: rgb(60 60 67 / 0.62);
@@ -15,11 +17,13 @@
   --lg-alert-red: #d70015;
 
   /* Regular glass: bars, buttons, fields */
-  --lg-fill: rgb(255 255 255 / 0.66);
-  --lg-fill-pressed: rgb(255 255 255 / 0.92);
-  --lg-blur: 6px;
-  --lg-saturate: 1.9;
-  --lg-brightness: 1.04;
+  --lg-fill: rgb(255 255 255 / 0.46);
+  --lg-fill-pressed: rgb(255 255 255 / 0.84);
+  --lg-blur: 1.4px;
+  --lg-saturate: 1.5;
+  --lg-brightness: 1.08;
+  /* Thick glass evens out what's behind it: highlights held down, blacks lifted. */
+  --lg-even: 0.8;
   --lg-edge: rgb(0 0 0 / 0.06);
   --lg-shadow: 0 8px 28px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.07);
   --lg-rim-opacity: 1;
@@ -32,6 +36,9 @@
   --lg-lens-ring: rgb(0 0 0 / 0.22);
   /* A clear lens still needs a contour against a pale backdrop. */
   --lg-navigation-fill: rgb(255 255 255 / 0.48);
+  /* An alert dims the page, and its glass stays bright over that. */
+  --lg-alert-fill: rgb(255 255 255 / 0.57);
+  --lg-alert-vivid: 1.35;
   --lg-selection-lens-fill: rgb(255 255 255 / 0.14);
   --lg-selection-lens-edge: rgb(45 48 53 / 0.28);
   --lg-selection-lens-bevel: inset 0 3px 7px rgb(45 48 53 / 0.1), inset 0 -1px 2px rgb(255 255 255 / 0.8);
@@ -44,8 +51,10 @@
   --lg-panel-blur: 28px;
   --lg-card-light: saturate(2.2);
 
-  --lg-tab-selection: rgb(0 0 0 / 0.07);
-  --lg-segment-selection: rgb(0 0 0 / 0.08);
+  --lg-tab-selection: rgb(0 0 0 / 0.11);
+  --lg-segment-selection: rgb(0 0 0 / 0.14);
+  --lg-selection-blend: normal;
+  --lg-ink-blend: normal;
   --lg-agent-fill: rgb(255 255 255 / 0.6);
   --lg-agent-selection: rgb(0 0 0 / 0.08);
   --lg-agent-idle: rgb(0 0 0 / 0.45);
@@ -65,6 +74,8 @@
 :where([data-theme='dark']) {
   --lg-on-dark: ;
   --lg-bend-ease: 1;
+  --lg-outline: rgb(0 0 0 / 0.14);
+  --lg-clear-amount: 4%;
   --lg-clear-lens-fill: transparent;
   --lg-fg: rgb(255 255 255 / 0.96);
   --lg-fg-muted: rgb(235 235 245 / 0.6);
@@ -73,30 +84,35 @@
   --lg-green: #30d158;
   --lg-red: #ff4245;
   --lg-alert-red: #ff6961;
-  --lg-fill: rgb(44 44 48 / 0.5);
-  --lg-fill-pressed: rgb(90 90 96 / 0.55);
-  --lg-blur: 8px;
-  --lg-saturate: 1.6;
-  --lg-brightness: 0.96;
+  --lg-fill: rgb(112 118 134 / 0.24);
+  --lg-fill-pressed: rgb(150 154 166 / 0.42);
+  --lg-blur: 1.4px;
+  --lg-saturate: 1.45;
+  --lg-brightness: 0.74;
+  --lg-even: 0.8;
   --lg-edge: rgb(255 255 255 / 0.09);
-  --lg-shadow: 0 8px 28px rgb(0 0 0 / 0.38), 0 1px 3px rgb(0 0 0 / 0.3);
-  --lg-rim-opacity: 0.62;
+  --lg-shadow: 0 6px 22px rgb(0 0 0 / 0.2), 0 1px 2px rgb(0 0 0 / 0.16);
+  --lg-rim-opacity: 0.5;
   --lg-glow: rgb(255 255 255 / 0.16);
   --lg-lens-fill: rgb(28 28 30 / 0.3);
   --lg-lens-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
   --lg-lens-edge: rgb(255 255 255 / 0.12);
   --lg-lens-ring: rgb(255 255 255 / 0.3);
   --lg-navigation-fill: var(--lg-fill);
+  --lg-alert-fill: var(--lg-fill);
+  --lg-alert-vivid: 1;
   --lg-selection-lens-fill: rgb(255 255 255 / 0.09);
   --lg-selection-lens-edge: rgb(255 255 255 / 0.25);
   --lg-selection-lens-bevel: inset 0 0 0 transparent;
   --lg-selection-lens-brightness: 1.06;
   --lg-switch-face-fade: 0.92;
-  --lg-panel-fill: rgb(30 30 33 / 0.62);
+  --lg-panel-fill: rgb(58 60 68 / 0.56);
   --lg-card-light: saturate(1.4) brightness(2.1);
   --lg-menu-fill: rgb(38 38 42 / 0.94);
-  --lg-tab-selection: rgb(0 0 0 / 0.36);
-  --lg-segment-selection: rgb(255 255 255 / 0.14);
+  --lg-tab-selection: rgb(211 212 215);
+  --lg-segment-selection: rgb(212 213 216);
+  --lg-selection-blend: color-burn;
+  --lg-ink-blend: plus-lighter;
   --lg-agent-fill: rgb(255 255 255 / 0.11);
   --lg-agent-selection: rgb(255 255 255 / 0.15);
   --lg-agent-idle: rgb(255 255 255 / 0.5);
@@ -116,6 +132,8 @@
   :where(:root:not([data-theme='light'])) {
     --lg-on-dark: ;
     --lg-bend-ease: 1;
+  --lg-outline: rgb(0 0 0 / 0.14);
+  --lg-clear-amount: 4%;
     --lg-clear-lens-fill: transparent;
     --lg-fg: rgb(255 255 255 / 0.96);
     --lg-fg-muted: rgb(235 235 245 / 0.6);
@@ -124,30 +142,35 @@
     --lg-green: #30d158;
     --lg-red: #ff4245;
     --lg-alert-red: #ff6961;
-    --lg-fill: rgb(44 44 48 / 0.5);
-    --lg-fill-pressed: rgb(90 90 96 / 0.55);
-    --lg-blur: 8px;
-    --lg-saturate: 1.6;
-    --lg-brightness: 0.96;
+    --lg-fill: rgb(112 118 134 / 0.24);
+    --lg-fill-pressed: rgb(150 154 166 / 0.42);
+    --lg-blur: 1.4px;
+    --lg-saturate: 1.45;
+    --lg-brightness: 0.74;
+  --lg-even: 0.8;
     --lg-edge: rgb(255 255 255 / 0.09);
-    --lg-shadow: 0 8px 28px rgb(0 0 0 / 0.38), 0 1px 3px rgb(0 0 0 / 0.3);
-    --lg-rim-opacity: 0.62;
+    --lg-shadow: 0 6px 22px rgb(0 0 0 / 0.2), 0 1px 2px rgb(0 0 0 / 0.16);
+    --lg-rim-opacity: 0.5;
     --lg-glow: rgb(255 255 255 / 0.16);
     --lg-lens-fill: rgb(28 28 30 / 0.3);
     --lg-lens-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
     --lg-lens-edge: rgb(255 255 255 / 0.12);
     --lg-lens-ring: rgb(255 255 255 / 0.3);
     --lg-navigation-fill: var(--lg-fill);
+  --lg-alert-fill: var(--lg-fill);
+  --lg-alert-vivid: 1;
     --lg-selection-lens-fill: rgb(255 255 255 / 0.09);
     --lg-selection-lens-edge: rgb(255 255 255 / 0.25);
     --lg-selection-lens-bevel: inset 0 0 0 transparent;
     --lg-selection-lens-brightness: 1.06;
     --lg-switch-face-fade: 0.92;
-    --lg-panel-fill: rgb(30 30 33 / 0.62);
+    --lg-panel-fill: rgb(58 60 68 / 0.56);
     --lg-card-light: saturate(1.4) brightness(2.1);
     --lg-menu-fill: rgb(38 38 42 / 0.94);
-      --lg-tab-selection: rgb(0 0 0 / 0.36);
-    --lg-segment-selection: rgb(255 255 255 / 0.14);
+      --lg-tab-selection: rgb(211 212 215);
+    --lg-segment-selection: rgb(212 213 216);
+    --lg-selection-blend: color-burn;
+    --lg-ink-blend: plus-lighter;
     --lg-agent-fill: rgb(255 255 255 / 0.11);
     --lg-agent-selection: rgb(255 255 255 / 0.15);
     --lg-agent-idle: rgb(255 255 255 / 0.5);
@@ -192,10 +215,10 @@
   position: relative;
   box-sizing: border-box;
   background-color: var(--lg-glass-fill, var(--lg-fill));
-  -webkit-backdrop-filter: blur(var(--lg-glass-blur, var(--lg-blur))) saturate(var(--lg-saturate));
+  -webkit-backdrop-filter: blur(var(--lg-glass-blur, var(--lg-blur))) saturate(var(--lg-saturate)) contrast(var(--lg-even, 1));
   backdrop-filter: var(--lg-filter, ) blur(var(--lg-glass-blur, var(--lg-blur))) saturate(var(--lg-saturate))
-    brightness(var(--lg-brightness));
-  box-shadow: var(--lg-glass-shadow, var(--lg-shadow)), inset 0 0 0 0.5px var(--lg-edge);
+    contrast(var(--lg-even, 1)) brightness(var(--lg-brightness));
+  box-shadow: var(--lg-glass-shadow, var(--lg-shadow)), inset 0 0 0 0.5px var(--lg-edge), 0 0 0 0.5px var(--lg-outline);
   transition: background-color 260ms ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -307,6 +330,57 @@ html[data-lg-quality='low'] [data-lg-refract='surface'] {
   overflow: hidden;
 }
 
+/*
+ * Glass drawn by the painter (engine/paintedGlass.ts). Its canvas carries the
+ * look; the colours and amounts it reads are resolved here, where they follow
+ * the theme and ease like any other style.
+ */
+/* What a piece tells its painter is for itself, not for the glass inside it. */
+:where(.lg-glass) {
+  --lg-paint-fill: initial;
+  --lg-vivid: initial;
+  --lg-shine: initial;
+}
+
+.lg-glass > .lg-paint {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  visibility: hidden;
+  color: var(--lg-paint-fill, var(--lg-glass-fill, var(--lg-fill)));
+  /* What a regular fill is, to tell how much more or less this one has. */
+  caret-color: var(--lg-fill);
+  outline: 0 none var(--lg-host-tint, transparent);
+  column-gap: var(--lg-glass-blur, var(--lg-blur));
+}
+
+.lg-glass[data-lg-painted] > .lg-paint {
+  visibility: visible;
+}
+
+.lg-glass.lg-glass[data-lg-painted],
+.lg-glass.lg-glass[data-lg-painted]::before {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Drawn glass has its own rim: a second ring inside it reads as a stroke. */
+.lg-glass[data-lg-painted] {
+  --lg-edge: transparent;
+}
+
+.lg-glass[data-lg-painted] > .lg-card__light {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Glass that holds glass                                             */
 /* ------------------------------------------------------------------ */
@@ -329,9 +403,9 @@ html[data-lg-quality='low'] [data-lg-refract='surface'] {
     linear-gradient(var(--lg-host-tint, transparent), var(--lg-host-tint, transparent)),
     linear-gradient(var(--lg-glass-fill, var(--lg-fill)), var(--lg-glass-fill, var(--lg-fill)));
   background-size: 100% 100%;
-  -webkit-backdrop-filter: blur(var(--lg-glass-blur, var(--lg-blur))) saturate(var(--lg-saturate));
+  -webkit-backdrop-filter: blur(var(--lg-glass-blur, var(--lg-blur))) saturate(var(--lg-saturate)) contrast(var(--lg-even, 1));
   backdrop-filter: var(--lg-filter, ) blur(var(--lg-glass-blur, var(--lg-blur))) saturate(var(--lg-saturate))
-    brightness(var(--lg-brightness));
+    contrast(var(--lg-even, 1)) brightness(var(--lg-brightness));
   opacity: 1;
   transition: background-color 260ms ease;
 }

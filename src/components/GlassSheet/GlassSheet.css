@@ -19,13 +19,14 @@
 /* Floating iOS 26 sheet: inset from the screen edges, deep corner radius. */
 .lg-sheet.lg-glass {
   --lg-glass-fill: var(--lg-panel-fill);
+  --lg-paint-fill: var(--lg-fill);
   --lg-glass-blur: var(--lg-panel-blur);
   position: relative;
   width: min(560px, calc(100% - 16px));
   max-height: calc(100% - 64px);
   margin-bottom: max(8px, env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
   border-radius: 38px;
   color: var(--lg-fg);
   font-family: var(--lg-font);
@@ -56,16 +57,33 @@
 }
 
 .lg-sheet--detents:not([data-raised]) {
+  touch-action: none;
+}
+
+.lg-sheet--detents:not([data-raised]) > .lg-sheet__content {
   overflow: hidden;
   touch-action: none;
 }
 
 .lg-sheet__grabber-zone {
   display: flex;
+  flex: none;
   justify-content: center;
   padding: 8px 0 4px;
   cursor: grab;
   touch-action: none;
+}
+
+/* Dragged about, it never selects the words it passes. */
+.lg-sheet__grabber-zone,
+.lg-sheet--detents:not([data-raised]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lg-sheet :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .lg-sheet__grabber {
@@ -76,5 +94,10 @@
 }
 
 .lg-sheet__content {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 8px 24px 28px;
+  /* The glass stays put; what it carries scrolls. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

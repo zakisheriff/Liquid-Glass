@@ -39,7 +39,7 @@ export const GlassInput = React.forwardRef<HTMLInputElement, GlassInputProps>(
     const [inner, setInner] = useState('');
     const current = value ?? inner;
 
-    useRefraction(fieldRef, { kind: 'surface', strength: Math.max(1, Math.min(10, intensity)) / 5 });
+    useRefraction(fieldRef, { kind: 'surface', strength: Math.max(1, Math.min(10, intensity)) / 5, dome: true, bezel: 22, thickness: 42 });
     usePress(fieldRef, { grow: 0.03, lean: 3, stretch: 0.03, disabled });
 
     const leading = icon ?? (type === 'search' ? Magnifier : null);

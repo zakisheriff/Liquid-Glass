@@ -1,13 +1,31 @@
 .lg-card.lg-glass {
   --lg-glass-fill: var(--lg-panel-fill);
+  --lg-paint-fill: var(--lg-panel-fill);
   --lg-glass-blur: var(--lg-panel-blur);
   color: var(--lg-fg);
   font-family: var(--lg-font);
 }
 
+/* Plain text right inside a card sits on its glass, not under it. */
+.lg-card.lg-glass {
+  isolation: isolate;
+}
+
+.lg-card.lg-glass > .lg-paint {
+  z-index: -1;
+}
+
 .lg-card--clear.lg-glass {
   --lg-glass-fill: color-mix(in srgb, var(--lg-fill) 35%, transparent);
+  --lg-paint-fill: var(--lg-glass-fill);
   --lg-glass-blur: 2px;
+}
+
+/* The same fill and blur as a button or bar. */
+.lg-card--control.lg-glass {
+  --lg-glass-fill: var(--lg-fill);
+  --lg-paint-fill: var(--lg-fill);
+  --lg-glass-blur: var(--lg-blur);
 }
 
 .lg-card::after {

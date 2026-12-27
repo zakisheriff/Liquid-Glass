@@ -1,9 +1,8 @@
 .lg-slider {
-  --lg-lift: 0;
-  --lg-over: 0px;
   position: relative;
   width: 100%;
-  height: 38px;
+  height: 44px;
+  color: var(--lg-fg);
   font-family: var(--lg-font);
   touch-action: none;
   cursor: pointer;
@@ -13,92 +12,22 @@
   -webkit-touch-callout: none;
 }
 
-.lg-slider[data-lifted],
-.lg-slider[data-dragging] {
-  z-index: 10;
-}
-
 .lg-slider__rail {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
+  inset: 19px 0 auto;
   height: 6px;
-  margin-top: -3px;
   border-radius: 3px;
   overflow: hidden;
   background: var(--lg-rail);
-  pointer-events: none;
 }
 
+/* The lens writes how far it has come (--glass-fill). */
 .lg-slider__fill {
   display: block;
+  width: var(--glass-fill, calc(100% * var(--lg-progress)));
   height: 100%;
-  /* Follows the thumb centre, then sweeps out to the very ends near min and
-     max: empty at 0, the whole rail at 100. */
-  width: calc(
-    19px + (100% - 38px) * var(--lg-progress) +
-      19px * (min(0, var(--lg-progress) / 0.12 - 1) + max(0, (var(--lg-progress) - 0.88) / 0.12))
-  );
   border-radius: inherit;
   background: var(--lg-slider-fill, var(--lg-accent));
-}
-
-/* The thumb travels across (width − 38px) so the pill never leaves the track. */
-.lg-slider__thumb-slot {
-  position: absolute;
-  top: 50%;
-  left: calc(19px + (100% - 38px) * var(--lg-progress));
-  translate: var(--lg-over) 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.lg-slider__thumb.lg-glass {
-  position: absolute;
-  left: -29px;
-  top: -19px;
-  width: 58px;
-  height: 38px;
-  border-radius: 999px;
-  scale: 0.655;
-  background-color: color-mix(in srgb, var(--lg-lens-fill) calc(var(--lg-lift) * 100%), transparent);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow:
-    0 calc(2px + var(--lg-lift) * 8px) calc(6px + var(--lg-lift) * 20px) rgb(0 0 0 / calc(0.14 + var(--lg-lift) * 0.06)),
-    0 0.5px 1px rgb(0 0 0 / calc(0.08 * (1 - var(--lg-lift)))),
-    inset 0 0 0 0.75px color-mix(in srgb, var(--lg-lens-ring) calc(var(--lg-lift) * 100%), transparent);
-  transition: none;
-  will-change: scale;
-}
-
-.lg-slider[data-lifted] .lg-slider__thumb.lg-glass[data-lg-refract] {
-  -webkit-backdrop-filter: var(--lg-filter, ) blur(0.3px) saturate(1.6) brightness(1.08);
-  backdrop-filter: var(--lg-filter, ) blur(0.3px) saturate(1.6) brightness(1.08);
-}
-
-/* With a mirrored lens, the real rail opens a gap under it so the rail
-   isn't drawn twice (once magnified in the lens, once behind it). */
-.lg-slider[data-mirror] > .lg-slider__rail {
-  --x: calc(19px + (100% - 38px) * var(--lg-progress) + var(--lg-over));
-  --r: calc(26px * var(--lg-lift));
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--x) - var(--r)), transparent calc(var(--x) - var(--r)), transparent calc(var(--x) + var(--r)), #000 calc(var(--x) + var(--r)));
-  mask-image: linear-gradient(90deg, #000 calc(var(--x) - var(--r)), transparent calc(var(--x) - var(--r)), transparent calc(var(--x) + var(--r)), #000 calc(var(--x) + var(--r)));
-}
-
-.lg-slider__thumb.lg-glass::before {
-  opacity: calc(var(--lg-lift) * 1.3);
-  z-index: 2;
-}
-
-.lg-slider__face {
-  position: absolute !important;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--lg-thumb);
 }
 
 .lg-slider__input {
@@ -136,7 +65,7 @@
 }
 
 /* Focus ring only for keyboard use; browsers flag clicked range inputs as focus-visible. */
-.lg-slider[data-keyboard]:has(.lg-slider__input:focus) .lg-slider__thumb,
+.lg-slider[data-keyboard]:has(.lg-slider__input:focus) > .glass-surface,
 .lg-slider[data-keyboard]:has(.lg-slider__input:focus) .lg-slider__block {
   outline: 2px solid var(--lg-ring);
   outline-offset: 4px;
@@ -145,6 +74,7 @@
 .lg-slider:has(.lg-slider__input:disabled) {
   opacity: 0.4;
   cursor: default;
+  pointer-events: none;
 }
 
 /* ------------------------------------------------------------------ */

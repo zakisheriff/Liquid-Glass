@@ -57,6 +57,12 @@
   width: min(320px, calc(100% - 48px));
 }
 
+/* Keeps its tone over the dimmed page. */
+.lg-alert .lg-alert__card.lg-glass {
+  --lg-paint-fill: var(--lg-alert-fill);
+  --lg-vivid: var(--lg-alert-vivid);
+}
+
 /* Pulled, not scrolled: the browser leaves the drag to the alert. */
 .lg-alert__card {
   touch-action: none;
@@ -77,6 +83,7 @@
 
 /* The card itself never fades: that would turn off its blur until the end.
    Its glass, words and shadow fade instead. */
+.lg-alert[data-shown] .lg-alert__card > .lg-paint,
 .lg-alert[data-shown] .lg-alert__card::before {
   animation: lg-alert-appear 0.12s ease;
 }
@@ -99,6 +106,7 @@
 }
 
 .lg-alert[data-closing] > .lg-alert__scrim,
+.lg-alert[data-closing] .lg-alert__card > .lg-paint,
 .lg-alert[data-closing] .lg-alert__card::before,
 .lg-alert[data-closing] .lg-alert__content {
   animation: lg-alert-disappear 0.18s ease forwards;

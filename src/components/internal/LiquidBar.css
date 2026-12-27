@@ -1,0 +1,125 @@
+.lg-bar {
+  --lg-pad: 4px;
+  --lg-item-h: 54px;
+  --lg-item-w: 68px;
+  /* How far a selection reaches past its own slot, both sides together. */
+  --lg-pill-grow: 0px;
+  position: relative;
+  display: inline-grid;
+  color: var(--lg-fg);
+  font-family: var(--lg-font);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lg-bar,
+.lg-bar * {
+  box-sizing: border-box;
+}
+
+.lg-bar__list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--lg-item-w), 1fr);
+  width: 100%;
+  padding: var(--lg-pad) calc(var(--lg-pad) + var(--lg-pill-grow) / 2);
+}
+
+.lg-bar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: var(--lg-item-h);
+  min-width: 0;
+  margin: 0 calc(var(--lg-pill-grow) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+button.lg-bar__item {
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+
+.lg-bar__item:focus {
+  outline: none;
+}
+
+.lg-bar__item:focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: -3px;
+}
+
+/* Tab bar */
+.lg-bar--tabs {
+  --lg-pill-grow: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.lg-bar--tabs .lg-bar__list--lit {
+  color: var(--lg-accent);
+  font-weight: 600;
+}
+
+.lg-bar--tabs .lg-nav__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+
+.lg-bar--tabs .lg-nav__icon > :is(svg, .lg-symbol) {
+  width: 100%;
+  height: 100%;
+}
+
+/* The lens already draws the selected icon; two copies would thicken its edge. */
+:not([data-lens-away]) > .lg-bar__list > button[aria-selected='true'] > .lg-nav__icon {
+  visibility: hidden;
+}
+
+.lg-bar--labels-only {
+  --lg-item-h: 44px;
+  font-size: 15px;
+  line-height: 18px;
+}
+
+/* Segmented control */
+.lg-bar--segments {
+  --lg-item-h: 40px;
+  --lg-item-w: 64px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.lg-bar--segments .lg-bar__item {
+  flex-direction: row;
+  gap: 6px;
+  padding: 0 16px;
+}
+
+.lg-bar--segments .lg-bar__list {
+  column-gap: 8px;
+}
+
+.lg-bar--segments .lg-nav__icon {
+  display: inline-flex;
+}
+
+.lg-bar--sm {
+  --lg-item-h: 28px;
+  --lg-pad: 3px;
+  font-size: 13px;
+}

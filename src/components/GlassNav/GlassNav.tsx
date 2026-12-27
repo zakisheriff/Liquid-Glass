@@ -1,5 +1,5 @@
 import React from 'react';
-import { LensTrack } from '../internal/LensTrack';
+import { LiquidBar } from '../internal/LiquidBar';
 
 export interface GlassNavItem {
   label: string;
@@ -43,30 +43,29 @@ export const GlassNav: React.FC<GlassNavProps> = ({
 }) => {
   const hasIcons = items.some((item) => item.icon != null);
   const iconsOnly = hasIcons && !showLabels;
+  const show = (lit: boolean) =>
+    items.map((item, i) => {
+      const icon = lit ? item.activeIcon ?? item.icon : item.icon;
+      return (
+        <React.Fragment key={i}>
+          {icon != null && <span className="lg-nav__icon">{icon}</span>}
+          {!iconsOnly && <span className="lg-nav__label">{item.label}</span>}
+        </React.Fragment>
+      );
+    });
   return (
-    <LensTrack
-      variant="tabbar"
-      className={['lg-nav', hasIcons ? '' : 'lg-track--labels-only', iconsOnly ? 'lg-track--icons-only' : '', className].filter(Boolean).join(' ')}
+    <LiquidBar
+      kind="tabs"
+      className={['lg-nav', hasIcons ? '' : 'lg-bar--labels-only', className].filter(Boolean).join(' ')}
       style={style}
       aria-label={ariaLabel}
       intensity={intensity}
+      radius={31}
       index={activeIndex}
       onChange={onChange}
       labels={items.map((item) => item.label)}
-      items={items.map((item, i) => (
-        <React.Fragment key={i}>
-          {item.icon != null &&
-            (item.activeIcon != null ? (
-              <span className="lg-nav__icons">
-                <span className="lg-nav__icon lg-nav__icon--idle">{item.icon}</span>
-                <span className="lg-nav__icon lg-nav__icon--active">{item.activeIcon}</span>
-              </span>
-            ) : (
-              <span className="lg-nav__icon">{item.icon}</span>
-            ))}
-          {!iconsOnly && <span className="lg-nav__label">{item.label}</span>}
-        </React.Fragment>
-      ))}
+      items={show(false)}
+      lit={show(true)}
     />
   );
 };

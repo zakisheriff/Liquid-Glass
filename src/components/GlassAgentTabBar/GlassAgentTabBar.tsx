@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { usePress } from '../../engine/press';
 import { useRefraction } from '../../engine/refraction';
-import { LensTrack } from '../internal/LensTrack';
+import { LiquidBar } from '../internal/LiquidBar';
 import { Symbol } from '../internal/Symbol';
 import { micSymbol, plusSymbol, sendSymbol } from './symbols';
 import './GlassAgentTabBar.css';
@@ -70,7 +70,7 @@ interface FieldProps extends Pick<GlassAgentTabBarProps, 'onLeadingClick' | 'onM
 function Field({ index, item, text, setText, strength, onLeadingClick, onMicClick, onSubmit }: FieldProps) {
   const field = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  useRefraction(field, { kind: 'surface', strength });
+  useRefraction(field, { kind: 'surface', strength, dome: true, bezel: 22, thickness: 42 });
   usePress(field, { grow: 0.03, lean: 3, stretch: 0.03 });
   const placeholder = item?.placeholder ?? 'Ask anything';
   const leading = item?.leading ?? Plus;
@@ -181,25 +181,18 @@ export const GlassAgentTabBar: React.FC<GlassAgentTabBarProps> = ({
           }}
         />
       )}
-      <LensTrack
-        variant="agent"
+      <LiquidBar
+        kind="tabs"
+        bare
+        className="lg-bar--agent"
         aria-label={ariaLabel}
         intensity={intensity}
+        radius={20.5}
         index={activeIndex}
         onChange={onChange}
         labels={items.map((entry) => entry.label)}
-        items={items.map((entry, i) => (
-          <span key={i} className="lg-nav__icons">
-            {entry.activeIcon != null ? (
-              <>
-                <span className="lg-nav__icon lg-nav__icon--idle">{entry.icon}</span>
-                <span className="lg-nav__icon lg-nav__icon--active">{entry.activeIcon}</span>
-              </>
-            ) : (
-              <span className="lg-nav__icon">{entry.icon}</span>
-            )}
-          </span>
-        ))}
+        items={items.map((entry, i) => <span key={i} className="lg-nav__icon">{entry.icon}</span>)}
+        lit={items.map((entry, i) => <span key={i} className="lg-nav__icon">{entry.activeIcon ?? entry.icon}</span>)}
       />
     </div>
   );
