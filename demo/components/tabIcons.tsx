@@ -5,19 +5,19 @@ import type { GlassNavItem } from '@zakisheriff/liquid-glass';
  * The tab bar's icons, as in PhotoCrypt and Song Finder: a rounded outline that
  * fills in when its tab is selected, with the details cut out of it.
  */
-function Icon({ children, weight = 1.5, solid = false }: { children: ReactNode; weight?: number; solid?: boolean }) {
+function Icon({ children, weight = 1.5, solid = false, size }: { children: ReactNode; weight?: number; solid?: boolean; size?: number }) {
   return (
-    <svg viewBox="0 0 20 20" fill={solid ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="1.4 1.4 17.2 17.2" fill={solid ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
     </svg>
   );
 }
 
 /** A filled shape with lines cut out of it, so the glass shows through them. */
-function Cut({ shape, lines }: { shape: ReactNode; lines: string }) {
+function Cut({ shape, lines, size }: { shape: ReactNode; lines: string; size?: number }) {
   const id = `tab-cut-${useId().replace(/\W/g, '')}`;
   return (
-    <svg viewBox="0 0 20 20" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="1.4 1.4 17.2 17.2" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
         <rect width="20" height="20" fill="#fff" />
         <path d={lines} fill="none" stroke="#000" />

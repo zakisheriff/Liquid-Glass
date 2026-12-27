@@ -1,4 +1,4 @@
-/** Render the wallpaper and oversized title through a convex lens, including
+/** Render the backdrop and oversized title through a convex lens, including
  * on Safari where SVG displacement cannot filter a live backdrop. The title
  * stays at the top of the scene while the droplet bends its letters. */
 export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: HTMLCanvasElement) {
@@ -116,11 +116,6 @@ export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: H
   };
   const source = document.createElement('canvas');
   const context = source.getContext('2d')!;
-  // The wallpaper rasterised once per size; a theme change only re-tints.
-  const base = document.createElement('canvas');
-  const baseContext = base.getContext('2d')!;
-  let baseSize = '';
-  const image = new Image();
   let stopped = false;
   let ready = false;
   let visible = true;
@@ -136,33 +131,16 @@ export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: H
   };
 
   const paintPoster = () => {
-    if (stopped || !image.complete || !image.naturalWidth) return;
+    if (stopped) return;
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     if (!width || !height) return;
     const density = Math.min(devicePixelRatio || 1, 2, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(width, height));
     source.width = canvas.width = Math.round(width * density);
     source.height = canvas.height = Math.round(height * density);
-    const size = `${source.width}x${source.height}`;
-    if (size !== baseSize) {
-      base.width = source.width;
-      base.height = source.height;
-      baseContext.setTransform(density, 0, 0, density, 0, 0);
-      const cover = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-      const iw = image.naturalWidth * cover;
-      const ih = image.naturalHeight * cover;
-      baseContext.drawImage(image, (width - iw) / 2, (height - ih) / 2, iw, ih);
-      baseSize = size;
-    }
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.drawImage(base, 0, 0);
     context.setTransform(density, 0, 0, density, 0, 0);
-    // The theme's wash (lighter in light mode, deeper in dark), under the title.
-    const tint = getComputedStyle(stage).getPropertyValue('--poster-tint').trim();
-    if (tint) {
-      context.fillStyle = tint;
-      context.fillRect(0, 0, width, height);
-    }
+    context.fillStyle = getComputedStyle(stage).backgroundColor;
+    context.fillRect(0, 0, width, height);
     const title = stage.querySelector<HTMLElement>('.lens-demo__title')!;
     const style = getComputedStyle(title);
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
@@ -196,6 +174,8 @@ export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: H
         gl.uniform2f(uniforms.center, x, y);
         gl.uniform2f(uniforms.size, w, h);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
+        // Tells glass lying over it that the picture changed (see data-glass-still).
+        canvas.style.setProperty('--drawn', String(performance.now() | 0));
         stage.dataset.optics = 'ready';
         previous = key;
         still = 0;
@@ -212,8 +192,7 @@ export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: H
   };
   // Fall back to the live CSS lens if the GPU context is lost.
   canvas.addEventListener('webglcontextlost', lost);
-  image.onload = paintPoster;
-  image.src = '/glass-wallpaper.svg';
+  paintPoster();
   const resize = new ResizeObserver(paintPoster);
   resize.observe(stage);
   // Repaint when the preview switches between light and dark.
@@ -239,7 +218,6 @@ export function mountLensOptics(stage: HTMLElement, lens: HTMLElement, canvas: H
     intersection.disconnect();
     moved.disconnect();
     document.removeEventListener('visibilitychange', wake);
-    image.onload = null;
     canvas.removeEventListener('webglcontextlost', lost);
     delete stage.dataset.optics;
     gl.deleteTexture(texture);

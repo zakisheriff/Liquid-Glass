@@ -258,50 +258,31 @@ select,
   pointer-events: none;
 }
 
-.nav.lg-glass {
-  /* Clear, liquid bar: barely frosted so the page bends through it. */
-  --lg-glass-fill: rgb(255 255 255 / 0.34);
-  --lg-glass-blur: 3px;
-  --lg-saturate: 2.1;
-  --nav-gap: 26px;
-  display: flex;
+.nav {
+  /* The title sits in the true centre, whatever the buttons take up. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--nav-gap);
+  width: 100%;
+  max-width: 1100px;
   height: 50px;
-  padding: 0 7px 0 16px;
-  border-radius: 25px;
-  pointer-events: auto;
-}
-
-[data-theme='dark'] .nav.lg-glass {
-  --lg-glass-fill: rgb(28 28 30 / 0.36);
-}
-
-.nav::after {
-  display: none;
 }
 
 .nav__brand {
-  display: flex;
-  align-items: center;
-  /* A slot that opens as the hero title flies in (driven by --p). */
-  width: calc(var(--brand-w, 0px) * var(--p, 0));
-  margin-right: calc((var(--p, 0) - 1) * var(--nav-gap));
-  transition:
-    width 0.42s cubic-bezier(0.32, 0.72, 0, 1),
-    margin-right 0.42s cubic-bezier(0.32, 0.72, 0, 1);
-  overflow: visible;
+  grid-column: 2;
+  /* Out of reach until the title has landed here. */
+  visibility: hidden;
   color: var(--text);
   font-family: var(--display);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
-/* Measuring reads the slot fully open, so it must not be mid-transition. */
-html[data-morph='measure'] .nav__brand {
-  transition: none;
+.nav[data-brand='shown'] .nav__brand {
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .nav__brand span {
@@ -313,12 +294,6 @@ html[data-morph='measure'] .nav__brand {
 }
 
 /* Compositor-synced title morph (Safari 26+, Chrome 115+). */
-@property --p {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
-
 html[data-morph='native'] .hero__title-text {
   animation: lg-title-fly both;
   animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
@@ -327,10 +302,6 @@ html[data-morph='native'] .hero__title-text {
 }
 
 /* Explicit endpoint handoff also covers programmatic anchor jumps. */
-html[data-morph] .nav[data-brand='shown'] {
-  --p: 1 !important;
-}
-
 html[data-morph] .nav[data-brand='shown'] .nav__brand span {
   animation: none;
   opacity: 1;
@@ -357,26 +328,10 @@ html[data-morph] .hero__title-text[data-docked] {
   }
 }
 
-.nav__links {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.nav__links a {
-  display: flex;
-  color: var(--text);
-  font-size: 13px;
-  letter-spacing: -0.01em;
-  opacity: 0.78;
-  transition: opacity 200ms ease;
-}
-
-.nav__links a:hover {
-  opacity: 1;
-}
-
 .nav__actions {
+  grid-column: 3;
+  justify-self: end;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -415,7 +370,12 @@ html[data-morph] .hero__title-text[data-docked] {
 
 .hero {
   position: relative;
-  padding: 132px 16px 72px;
+  /* The first screen, with everything in its middle. */
+  display: grid;
+  align-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 88px 16px;
   /* Sideways the blurred phones are cut at the screen edge; upward the
      title still flies out into the nav. */
   overflow-x: clip;
@@ -503,14 +463,6 @@ html[data-morph] .hero__title-text[data-docked] {
   100% { opacity: 0; transform: translate(-50%, -62%) scale(0.5) rotate(var(--tilt)); }
 }
 
-.hero__lede {
-  max-width: 60em;
-  margin: 10px auto 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
 .hero__install {
   display: flex;
   flex-wrap: wrap;
@@ -530,6 +482,8 @@ html[data-morph] .hero__title-text[data-docked] {
   margin: 0 auto;
   padding: 28px clamp(20px, 5vw, 60px) 64px;
   line-height: 1.65;
+  /* An open calendar's shadow must not widen the page on a phone. */
+  overflow-x: clip;
 }
 
 .docs__nav,
@@ -624,6 +578,9 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 .docs__preview[data-tall] { min-height: 320px; align-items: flex-start; }
+.docs__preview[data-tall='calendar'] { min-height: 500px; }
+/* Its choices open above the button. */
+.docs__preview[data-tall='up'] { align-items: flex-end; }
 .docs__preview + .docs__code pre { margin-top: 0; border-radius: 0 0 20px 20px; }
 .code-block { position: relative; }
 
@@ -1014,10 +971,6 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 .app-tabs::after {
-  display: none;
-}
-
-.app-tabs .lg-track__glass {
   display: none;
 }
 
@@ -1692,7 +1645,7 @@ html[data-morph] .hero__title-text[data-docked] {
   gap: 10px;
 }
 
-.phone-studio__code .lg-track--segmented {
+.phone-studio__code .lg-bar--segments {
   --lg-item-w: 0px;
   width: 100%;
 }
@@ -1846,8 +1799,7 @@ html[data-morph] .hero__title-text[data-docked] {
   letter-spacing: -0.02em;
 }
 
-.mixer,
-.stage__mixer {
+.mixer {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1960,12 +1912,98 @@ html[data-morph] .hero__title-text[data-docked] {
 
 /* Live options under each tile title. */
 /* Top left of a preview, opposite its light/dark toggle. */
-.stage > .copy-code {
+.stage > .see-code {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 6;
   width: auto !important;
+}
+
+/* Install and usage, laid over the preview. */
+/* The preview stays drawn beneath: hidden and shown again, its glass comes
+   back white for a moment in Safari. A pixel larger, so none of it shows. */
+.code-panel {
+  position: absolute;
+  inset: -1px 23px 23px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  border-radius: 23px;
+  background: var(--page);
+  color: var(--text);
+  outline: none;
+  overflow: hidden;
+  transition: opacity 220ms ease;
+}
+
+@starting-style {
+  .code-panel { opacity: 0; }
+}
+
+.code-panel[data-closing] {
+  opacity: 0;
+}
+
+.code-panel__bar {
+  flex: none;
+  padding: 12px;
+}
+
+.code-panel__scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.code-panel__block + .code-panel__block {
+  margin-top: 18px;
+}
+
+.code-panel__block > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 8px 4px;
+}
+
+.code-panel__block h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.code-panel pre {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.code-panel__block > pre,
+.code-panel__code {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--tile);
+  overflow-x: auto;
+}
+
+.code-panel__code {
+  display: flex;
+  gap: 16px;
+}
+
+.code-panel__lines {
+  flex: none;
+  color: var(--muted);
+  text-align: right !important;
+  opacity: 0.6;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .tile__options {
@@ -1987,13 +2025,13 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 /* Options shrink to the tile rather than spilling out of it. */
-.choice .lg-track {
+.choice .lg-bar {
   --lg-item-w: 0px;
   max-width: 100%;
   min-width: 0;
 }
 
-.choice .lg-track__item {
+.choice .lg-bar__item {
   min-width: 0;
   padding-inline: 12px;
   white-space: nowrap;
@@ -2014,111 +2052,36 @@ html[data-morph] .hero__title-text[data-docked] {
     text-align: center;
   }
 
-  .choice .lg-track {
+  .choice .lg-bar {
     width: 100%;
   }
 
-  .choice .lg-track__item {
+  .choice .lg-bar__item {
     padding-inline: 4px;
   }
 }
 
-/* Menu tile: a little app toolbar for the pull-down menu to grow out of. */
 .stage.stage--menu {
-  background: #3b4fb8 url('/wallpapers/indigo.svg') center / cover;
-  place-items: start stretch;
+  background: var(--scene-lake) center / cover;
+  place-items: center stretch;
+  padding: 0;
+  /* Tall enough for the menu to drop down from a button in the middle. */
+  min-height: 510px;
+  --side: 1;
 }
 
-.stage--menu > div {
-  width: 100%;
-  min-width: 0;
+.stage.stage--menu[data-side='start'] {
+  --side: -1;
 }
 
-.stage__toolbar {
+/* The button sits a little to its side, or as far as the menu needs to stay
+   inside a narrow card. */
+.stage__center {
   position: relative;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 74px 22px 0;
-}
-
-.stage__toolbar h3 {
-  margin: 0;
-  color: #fff;
-  font-size: 28px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.stage__toolbar[data-side='start'] {
-  flex-direction: row-reverse;
-}
-
-.stage__notes {
+  left: calc(var(--side) * max(36px, min(103px, 244px - 50%)));
   display: grid;
-  /* Never wider than the card: long notes truncate instead of pushing out. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin: 0;
-  padding: 18px 22px 22px;
-  list-style: none;
-  color: #fff;
-}
-
-.stage__notes[data-view='gallery'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.stage__notes li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 54px;
-  padding: 9px 14px;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.14);
-}
-
-.stage__notes[data-view='gallery'] li {
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 96px;
-}
-
-.stage__note {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.3;
-}
-
-.stage__note strong {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.stage__note span {
-  overflow: hidden;
-  font-size: 12.5px;
-  opacity: 0.75;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stage__notes[data-view='gallery'] .stage__note span {
-  white-space: normal;
-}
-
-.stage__day {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  opacity: 0.75;
+  justify-items: center;
 }
 
 .stage__select {
@@ -2172,25 +2135,21 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 .stage--sunset {
-  background: #d2847e url('/wallpapers/coral.svg') center / cover;
+  background: var(--scene-desert) center / cover;
 }
 
 /* The alert's button is red: a cool wallpaper keeps its label readable. */
 .stage--alert {
-  background: #3b4fb8 url('/wallpapers/indigo.svg') center / cover;
+  background: var(--scene-lake) center / cover;
 }
 
-.stage__list {
-  width: min(380px, 88%);
-}
-
-.stage__list .setting__label {
-  font-size: 15px;
+.stage__pill .setting__label {
+  font-size: 17px;
 }
 
 .stage--gradient {
   /* The live wallpaper is the hue-shifting layer inside. */
-  background: #6e67dc url('/wallpapers/violet.svg') center / cover;
+  background: var(--scene-dusk) center / cover;
   overflow: visible;
 }
 
@@ -2199,10 +2158,8 @@ html[data-morph] .hero__title-text[data-docked] {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background:
-    linear-gradient(color-mix(in srgb, var(--tile) 72%, transparent), color-mix(in srgb, var(--tile) 72%, transparent)),
-    #6e67dc url('/wallpapers/violet.svg') center / cover;
-  filter: hue-rotate(var(--gradient-hue, 0deg)) saturate(0.65);
+  background: var(--scene-coast) center / cover;
+  filter: hue-rotate(var(--gradient-hue, 0deg));
   transition: filter 800ms ease;
 }
 
@@ -2216,12 +2173,12 @@ html[data-morph] .hero__title-text[data-docked] {
 
 @media (max-width: 480px) {
   .stage--gradient .device__bottom { --bar: 50px; }
-  .stage--gradient .lg-nav { --lg-item-h: 42px; }
-  .stage--gradient .lg-nav__icon { width: 22px; height: 22px; }
+  .stage--gradient .device__bottom .lg-nav { --lg-item-h: 42px; }
+  .stage--gradient .device__bottom .lg-nav__icon { width: 22px; height: 22px; }
 }
 
 .stage--type {
-  background: #7755d9 url('/wallpapers/violet.svg') center / cover;
+  background: var(--scene-dusk) center / cover;
 }
 
 .stage__column {
@@ -2235,17 +2192,17 @@ html[data-morph] .hero__title-text[data-docked] {
   padding: 0 18px;
 }
 
-.stage__column .lg-track--segmented {
+.stage__column .lg-bar--segments {
   --lg-item-w: 0px;
   max-width: 100%;
 }
 
-.stage__column .lg-track__item {
+.stage__column .lg-bar__item {
   padding-inline: 8px;
 }
 
 .stage--aurora {
-  background: #c88c36 url('/wallpapers/amber.svg') center / cover;
+  background: var(--scene-dusk) center / cover;
 }
 
 .stage__slider-backdrop {
@@ -2261,7 +2218,7 @@ html[data-morph] .hero__title-text[data-docked] {
 .stage__slider-art {
   position: absolute;
   inset: -25%;
-  background: #c88c36 url('/wallpapers/amber.svg') center / cover;
+  background: var(--scene-coast) center / cover;
   transform: translate3d(var(--slider-pan, 0.4%), calc(var(--slider-pan, 0.4%) * -1), 0);
   will-change: transform;
 }
@@ -2283,12 +2240,8 @@ html[data-morph] .hero__title-text[data-docked] {
   opacity: var(--slider-shade, 0.216);
 }
 
-.stage__mixer {
-  width: min(360px, 88%);
-}
-
 .stage--stripes {
-  background: #ce579e url('/wallpapers/rose.svg') center / cover;
+  background: var(--scene-desert) center / cover;
 }
 
 .stage__buttons {
@@ -2324,14 +2277,14 @@ html[data-morph] .hero__title-text[data-docked] {
     padding-inline: 12px;
   }
 
-  .stage__column .lg-track__item {
+  .stage__column .lg-bar__item {
     padding-inline: 2px;
     font-size: 12px;
   }
 }
 
 .stage--ocean {
-  background: #2eac8d url('/wallpapers/mint.svg') center / cover;
+  background: var(--scene-dusk) center / cover;
 }
 
 .stage__search {
@@ -2343,7 +2296,7 @@ html[data-morph] .hero__title-text[data-docked] {
 
 .stage--candy {
   /* Coral, so the Sheet tile never reads as the indigo Menu tile beside it. */
-  background: #d2847e url('/wallpapers/coral.svg') center / cover;
+  background: var(--scene-desert) center / cover;
 }
 
 .sheet-demo {
@@ -2355,7 +2308,6 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 .lg-sheet--detents.lg-glass:has(.sheet-frame) {
-  overflow: hidden;
   touch-action: pan-y;
 }
 
@@ -2366,8 +2318,9 @@ html[data-morph] .hero__title-text[data-docked] {
   touch-action: none;
 }
 
-.lg-sheet__content:has(> .sheet-frame) {
+.lg-sheet > .lg-sheet__content:has(> .sheet-frame) {
   padding-bottom: 0;
+  overflow: visible;
 }
 
 .sheet-frame {
@@ -2435,14 +2388,8 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 
-/* Wallpaper with a glossy swoosh and big white type, as in Apple's art. */
 .lens-demo {
-  /* A wash over the wallpaper: lighter in light mode, deeper in dark. */
-  --poster-tint: rgb(255 255 255 / 0.24);
-}
-
-.lens-demo[data-theme='dark'] {
-  --poster-tint: rgb(3 7 30 / 0.48);
+  background: var(--tile);
 }
 
 .lens-demo__poster {
@@ -2450,7 +2397,6 @@ html[data-morph] .hero__title-text[data-docked] {
   inset: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(var(--poster-tint), var(--poster-tint)), #4b9fd4 url('/glass-wallpaper.svg') center / cover;
   user-select: none;
 }
 
@@ -2460,7 +2406,7 @@ html[data-morph] .hero__title-text[data-docked] {
   left: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  color: #f1f3f6;
+  color: var(--lg-fg);
   font-family: var(--display);
   font-size: clamp(40px, 8vw, 92px);
   line-height: 1;
@@ -2587,19 +2533,6 @@ html[data-morph] .hero__title-text[data-docked] {
   white-space: nowrap;
 }
 
-/* Light mode: dark text and rails need a lighter footing on the deep blue. */
-.lens-demo[data-theme='light'] .playground__list li {
-  background: rgb(255 255 255 / 0.34);
-}
-
-.lens-demo[data-theme='light'] .playground__list small {
-  color: color-mix(in srgb, var(--lg-fg) 80%, transparent);
-}
-
-.lens-demo[data-theme='light'] .playground__inline {
-  --lg-rail: rgb(255 255 255 / 0.45);
-}
-
 .playground__swatch {
   flex: none;
   width: 30px;
@@ -2617,20 +2550,7 @@ html[data-morph] .hero__title-text[data-docked] {
   align-self: flex-start;
 }
 
-/* The open menu is the same clear, liquid glass as its button: lightly
-   frosted so items stay readable, with a bright rim instead of a flat sheet. */
-.lg-menu.lg-glass {
-  --lg-glass-fill: color-mix(in srgb, var(--lg-fill) 55%, transparent);
-  --lg-glass-blur: 12px;
-  --lg-saturate: 1.9;
-  box-shadow:
-    0 18px 44px rgb(0 0 0 / 0.18),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.6),
-    inset 0 1px 1px rgb(255 255 255 / 0.75),
-    inset 0 -1px 1px rgb(255 255 255 / 0.25);
-}
-
-.playground__menu > .lg-button[data-icon-only] {
+.playground__menu:not([data-pouring]) .lg-menu-trigger[data-icon-only] {
   width: auto;
   padding-inline: 16px;
 }
@@ -2658,7 +2578,16 @@ html[data-morph] .hero__title-text[data-docked] {
   gap: 12px;
 }
 
-.playground__panel .lg-nav, .playground__search .lg-track {
+/* Like and Share always wrap together. */
+.playground__pair { display: flex; gap: inherit; }
+
+/* Where space is short the three rows run on as one, so no button is left on its own. */
+@media (max-width: 900px) {
+  .playground__rows:has(> .playground__buttons) { display: flex; flex-wrap: wrap; align-items: center; }
+  .playground__rows > .playground__buttons { display: contents; }
+}
+
+.playground__panel .lg-nav, .playground__search .lg-bar {
   --lg-item-w: 0px;
   max-width: 100%;
 }
@@ -2697,7 +2626,7 @@ html[data-morph] .hero__title-text[data-docked] {
   }
 
   /* Single digits need narrow segments, so the selector fits its row. */
-  .playground__panel .setting .lg-track {
+  .playground__panel .setting .lg-bar {
     --lg-item-w: 46px;
     flex: none;
   }
@@ -3003,18 +2932,10 @@ html[data-morph] .hero__title-text[data-docked] {
 }
 
 @media (max-width: 640px) {
-  .nav__links,
-  .nav__github {
+  /* Room for the centred title; the hero has both links too. */
+  .nav .nav__donate.lg-button,
+  .nav .nav__github.lg-button {
     display: none;
-  }
-
-  .nav.lg-glass {
-    --nav-gap: 14px;
-  }
-
-  /* The title and buttons sit nearer the middle of the first screen. */
-  .hero {
-    padding-top: max(112px, 24vh);
   }
 }
 
@@ -3092,4 +3013,469 @@ html[data-morph] .hero__title-text[data-docked] {
     animation: none;
     transition: none !important;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Showcase demos                                                     */
+/* ------------------------------------------------------------------ */
+
+.stage--violet { background: var(--scene-lake) center / cover; }
+.stage--mint { background: var(--scene-coast) center / cover; }
+.stage--rose { background: var(--scene-dusk) center / cover; }
+.stage--amber { background: var(--scene-desert) center / cover; }
+.stage--coral { background: var(--scene-desert) center / cover; }
+.stage--indigo { background: var(--scene-lake) center / cover; }
+
+.stage--meadow { background: var(--scene-meadow) center / cover; }
+.stage--canyon { background: var(--scene-canyon) center / cover; }
+
+/* The off track has to show against a bright meadow. */
+.stage--meadow .stage__pill { --lg-track: rgb(60 64 76 / 0.34); }
+
+.stage:is(.stage--meadow, .stage--canyon, .stage--mint, .stage--violet, .stage--amber, .stage--rose) {
+  min-height: 460px;
+}
+
+/* Room for the menu to drop down from the middle. */
+.stage.stage--drop { min-height: 510px; --side: 1; }
+
+/* Room above the button for what opens there. */
+.stage.stage--low { padding-top: 128px; }
+
+/* An alert kept inside its preview, over all of it. */
+.stage__cover {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.stage__cover > * { pointer-events: auto; }
+
+/* The three kinds of glass, side by side; stacked where they don't fit. */
+.stage__glass {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: calc(100% - 40px);
+  max-width: 460px;
+}
+
+.stage__glass .lg-card {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Clear glass takes on what is behind it, so its words are white, as over any photo. */
+.stage__glass .lg-card--clear.lg-glass {
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+
+.stage__glass strong,
+.stage__glass small {
+  display: block;
+  white-space: nowrap;
+}
+
+.stage__glass strong { font-size: 16px; font-weight: 600; }
+.stage__glass small { margin-top: 4px; font-size: 13px; opacity: 0.85; }
+
+@media (max-width: 480px) {
+  .stage__glass { grid-template-columns: 1fr; width: min(220px, 80%); }
+}
+
+.stage__segments { width: min(300px, calc(100% - 28px)); }
+.stage__segments .lg-bar--segments { width: 100%; }
+
+.stage__spinners.lg-card {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 68px;
+}
+
+.stage__save.lg-button { min-width: 142px; }
+
+.stage__opener { transition: opacity 200ms ease; }
+.stage__opener[data-hidden] { opacity: 0; }
+
+.stage--show {
+  min-height: 460px;
+  padding: 64px 16px 24px;
+}
+
+.show-toolbar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  width: min(400px, 100%);
+}
+
+.stage--show > .show-toolbar {
+  align-self: stretch;
+}
+
+.show-toolbar__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.show-toolbar strong {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 17px;
+}
+
+@media (min-width: 481px) {
+  .show-toolbar:not([data-editing]) strong { left: 42%; }
+}
+
+/* No room in the middle until the pair has gone. */
+@media (max-width: 480px) {
+  .show-toolbar:not([data-editing]) strong { left: 54px; translate: 0 0; }
+}
+
+.show-toolbar strong { transition: left 420ms cubic-bezier(0.3, 1.2, 0.5, 1), translate 420ms cubic-bezier(0.3, 1.2, 0.5, 1); }
+
+.stage--show .show-toolbar strong {
+  color: #fff;
+}
+
+.show-toolbar__end {
+  display: flex;
+  gap: 8px;
+}
+
+/* Editing: the pair slips into Edit, which closes up into a tick. */
+.show-toolbar__pair {
+  transform-origin: 100% 50%;
+  transition: translate 380ms cubic-bezier(0.3, 1.2, 0.5, 1), scale 380ms cubic-bezier(0.3, 1.2, 0.5, 1), opacity 200ms ease 60ms;
+}
+
+[data-editing] .show-toolbar__pair {
+  translate: 34px 0;
+  scale: 0.2 0.5;
+  opacity: 0;
+}
+
+.show-toolbar__edit.lg-button {
+  box-sizing: border-box;
+  width: 62px;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  transition: width 420ms cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+[data-editing] .show-toolbar__edit.lg-button { width: 44px; }
+
+.show-toolbar__face {
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+  animation: face-in 260ms ease both;
+}
+
+@keyframes face-in {
+  from { opacity: 0; scale: 0.8; filter: blur(4px); }
+}
+
+.show-edit {
+  position: relative;
+  width: min(360px, 100%);
+  padding-top: 56px;
+}
+
+.show-edit p {
+  position: relative;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 36px;
+}
+
+.stage--show .show-edit p {
+  color: #fff;
+}
+
+.show-edit p button {
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.show-edit p button[data-selected] {
+  position: relative;
+  background: rgb(10 132 255 / 0.42);
+}
+
+/* The two ends of a selection: a line with a round grip. */
+.show-edit p button[data-selected]::before,
+.show-edit p button[data-selected]::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -10px;
+  bottom: 0;
+  width: 12px;
+  background:
+    radial-gradient(circle at 6px 6px, #0a84ff 5.500px, transparent 6px) no-repeat,
+    linear-gradient(#0a84ff, #0a84ff) 5px 8px / 2px 100% no-repeat;
+}
+
+.show-edit p button[data-selected]::after {
+  left: auto;
+  right: -7px;
+  top: 0;
+  bottom: -10px;
+  rotate: 180deg;
+}
+
+.show-edit__menu {
+  position: absolute;
+  z-index: 3;
+  margin-top: 56px;
+}
+
+.playground__show {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.playground__panel--wide {
+  grid-column: 1 / -1;
+}
+
+.playground__agent {
+  position: relative;
+  width: min(440px, 100%);
+}
+
+.playground__agent {
+  --lg-agent-fade: transparent;
+}
+
+/* Room for the whole calendar to open inside its tile. */
+.stage--show:has(> .lg-date-picker) {
+  align-items: start;
+  min-height: 520px;
+  /* The preview is its screen: the calendar sizes itself to it. */
+  overflow: clip;
+}
+
+/* The list is wider than its button: centre it there on narrow previews. */
+@media (max-width: 480px) {
+  .stage--show .lg-menu-surface { margin-left: -34px; }
+}
+
+/* Landscapes drawn from noise: detail for the glass to bend. */
+:root,
+[data-theme='light'] {
+  --scene-lake: #7f97b8 url('/scenes/lake.webp');
+  --scene-coast: #6fb0bd url('/scenes/coast.webp');
+  --scene-desert: #c99a78 url('/scenes/desert.webp');
+  --scene-dusk: #8a6a9a url('/scenes/dusk.webp');
+  --scene-meadow: #6f8f7a url('/scenes/meadow.jpg');
+  --scene-canyon: #a06a4a url('/scenes/canyon.jpg');
+}
+
+[data-theme='dark'] {
+  --scene-lake: #1b2a48 url('/scenes/lake-dark.webp');
+  --scene-coast: #17395a url('/scenes/coast-dark.webp');
+  --scene-desert: #33333f url('/scenes/desert-dark.webp');
+  --scene-dusk: #231f49 url('/scenes/dusk-dark.webp');
+  --scene-meadow: #16242c url('/scenes/meadow-dark.jpg');
+  --scene-canyon: #2a1f22 url('/scenes/canyon-dark.jpg');
+}
+
+.stage__pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 168px));
+  justify-content: center;
+  width: 100%;
+  gap: 16px;
+}
+
+.stage__pairs .lg-button {
+  width: 100%;
+}
+
+/* A preview's backdrop, under everything in it. */
+.scene { display: none; }
+
+.stage > .scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.scene > span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+
+.scene > span[data-shown] { opacity: 1; }
+
+/* The part of the preview a sheet rises in, clear of its corner controls. */
+.stage__screen {
+  position: absolute;
+  z-index: 4;
+  inset: 60px 0 0;
+  overflow: clip;
+  border-radius: 0 0 22px 22px;
+  pointer-events: none;
+}
+
+.stage__screen .lg-sheet__scrim { display: none; }
+.stage__screen .lg-sheet--detents.lg-glass { width: min(384px, calc(100% - 16px)); }
+.stage--candy { min-height: 510px; }
+
+.places { text-align: left; }
+
+.places__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--lg-fg) 10%, transparent);
+}
+
+.places__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+}
+
+.places__search input::placeholder { color: inherit; opacity: 0.6; }
+
+.places__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.places__row strong, .places__row small { display: block; }
+.places__row strong { font-size: 17px; font-weight: 500; }
+.places__row small { font-size: 15px; opacity: 0.6; }
+.places__photo { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.places__none { opacity: 0.6; text-align: center; }
+
+.stage__dock.lg-dock {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 28px);
+  translate: -50% -50%;
+}
+
+/* On a phone the tabs have the whole width, with no search beside them. */
+@media (max-width: 480px) {
+  .stage__dock.lg-dock:not([data-searching]) > .lg-dock__tabs { right: 0; }
+  .stage__dock.lg-dock:not([data-searching]) > .lg-glass { display: none; }
+}
+
+.stage__pills--one { width: min(260px, 86%) !important; }
+
+.stage__buttons .lg-button { font-weight: 500; }
+.stage__pairs .lg-button { padding-inline: 8px; }
+.stage__pairs .lg-button__label { white-space: nowrap; }
+
+/* One control to a pill, so the glass bends the scene all round it. */
+.stage__pills {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(340px, 86%);
+}
+
+.stage__pill.lg-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  scale: 1;
+  transition: scale 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* The whole pill swells a touch while its control is held. */
+.stage__pill.lg-card:has([data-lifted]) {
+  scale: 1.02;
+}
+
+.stage__pill > :is(svg, .lg-symbol) {
+  flex: none;
+}
+
+.stage__pill > .lg-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage__end {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stage .preview-theme-toggle,
+.tile .preview-theme-toggle {
+  --lg-track: rgb(60 64 76 / 0.42);
+}
+
+/* Frames a second, in the corner. */
+.fps {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 60;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgb(17 17 19 / 0.72);
+  color: #fff;
+  font: 500 12px/18px var(--font, -apple-system, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.fps:empty {
+  display: none;
 }

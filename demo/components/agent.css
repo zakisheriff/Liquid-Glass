@@ -72,4 +72,4 @@
 .stage--agent .lg-agent { position: absolute; bottom: 0; left: 0; border-radius: 0 0 22px 22px; }
 .stage--agent :is(.agent-home, .agent-meet) { padding: 56px 24px 124px; }
 .stage--agent .agent-meet svg { width: 130px; margin-bottom: 20px; }
-.stage--agent .preview-theme-toggle, .stage--agent .copy-code { z-index: 4; }
+.stage--agent .preview-theme-toggle, .stage--agent .see-code { z-index: 4; }

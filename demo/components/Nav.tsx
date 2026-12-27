@@ -1,21 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { GlassButton, useRefraction } from '@zakisheriff/liquid-glass';
+import { GlassButton } from '@zakisheriff/liquid-glass';
 import { SUPPORT_URL } from '@/lib/site';
 import { useTheme } from './theme';
 import { GitHub, Moon, Sun } from './icons';
 
-const LINKS = [
-  { href: '#components', label: 'Components' },
-  { href: '#refraction', label: 'Playground' },
-];
-
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /**
- * Scroll-linked morph: the hero title shrinks and flies into the nav while
- * the nav pill grows a slot for it; at the end the nav label takes over.
+ * Scroll-linked morph: the hero title shrinks and flies to the middle of the
+ * nav, where the nav's own label takes over.
  *
  * Where scroll-driven animations exist (Safari 26, Chrome) the browser runs
  * it in lockstep with scrolling, so it never lags or shakes. JS only measures
@@ -39,8 +34,6 @@ function useTitleMorph(bar: React.RefObject<HTMLDivElement | null>, brand: React
     const measure = () => {
       // Read both ends with the animation parked.
       root.dataset.morph = 'measure';
-      const slot = nav.style.getPropertyValue('--p') || '0';
-      nav.style.setProperty('--p', '1');
       title.style.transform = 'none';
       const scrollY = window.scrollY;
       const t = title.getBoundingClientRect();
@@ -50,14 +43,10 @@ function useTitleMorph(bar: React.RefObject<HTMLDivElement | null>, brand: React
       distance = Math.max(260, top + 60);
       fx = target.left - t.left;
       fy = target.top + target.height / 2 - (top - distance) - (t.height * k) / 2;
-      nav.style.setProperty('--brand-w', `${label.scrollWidth}px`);
       root.style.setProperty('--fly-distance', `${distance}px`);
       root.style.setProperty('--fly-x', `${fx}px`);
       root.style.setProperty('--fly-y', `${fy}px`);
       root.style.setProperty('--fly-k', String(k));
-      // Put the slot back while transitions are still off, so measuring
-      // doesn't animate it shut.
-      nav.style.setProperty('--p', slot);
       title.style.transform = '';
       void nav.offsetWidth;
       root.dataset.morph = native && !still ? 'native' : 'script';
@@ -72,12 +61,6 @@ function useTitleMorph(bar: React.RefObject<HTMLDivElement | null>, brand: React
       // jump. Synchronize the handoff even when the compositor owns motion.
       nav.dataset.brand = done ? 'shown' : '';
       title.toggleAttribute('data-docked', done);
-      // The nav's slot opens and closes as one eased transition once the
-      // title is halfway in, rather than tracking every scroll frame: that
-      // resized the pill on the main thread each frame and fell behind the
-      // compositor-driven title on iOS.
-      const open = e > 0.5 ? '1' : '0';
-      if (nav.style.getPropertyValue('--p') !== open) nav.style.setProperty('--p', open);
       if (root.dataset.morph !== 'script') return;
       const s = 1 - (1 - k) * e;
       title.style.transform = `translate(${fx * e}px, ${fy * e}px) scale(${s})`;
@@ -117,22 +100,14 @@ export function Nav() {
   const bar = useRef<HTMLDivElement>(null);
   const { theme, setTheme } = useTheme();
   const brand = useRef<HTMLSpanElement>(null);
-  useRefraction(bar, { kind: 'surface', bezel: 14, thickness: 22, strength: 1.3 });
   useTitleMorph(bar, brand);
 
   return (
     <header className="nav-wrap">
-      <div ref={bar} className="lg-glass lg-glass--host nav">
+      <div ref={bar} className="nav">
         <a className="nav__brand" href="#top" aria-label="Liquid Glass home">
           <span ref={brand}>Liquid Glass</span>
         </a>
-        <nav className="nav__links" aria-label="Sections">
-          {LINKS.map((link) => (
-            <a key={link.href} href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
         <div className="nav__actions">
           <GlassButton
             size="sm"

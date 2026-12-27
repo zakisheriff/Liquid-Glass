@@ -95,7 +95,7 @@ export function LensDemo() {
         <PreviewThemeToggle label="Refraction" mode={mode} onChange={setMode} />
         <div ref={poster} className="lens-demo__poster" aria-hidden="true">
           <span className="lens-demo__title">Liquid Glass</span>
-          <canvas ref={canvas} className="lens-demo__optics" />
+          <canvas ref={canvas} className="lens-demo__optics" data-glass-still="" />
         </div>
         <div ref={lens} className="lg-glass lens-demo__lens" role="img" aria-label="Draggable Liquid Glass blob" />
         <RefractionPlayground />

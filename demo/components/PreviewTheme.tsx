@@ -1,13 +1,13 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { GlassSwitch } from '@zakisheriff/liquid-glass';
 import { flipTheme, useTheme } from './theme';
 import { Moon, Sun } from './icons';
 
 export type PreviewMode = 'light' | 'dark';
 export const PreviewThemeContext = createContext<PreviewMode | null>(null);
-export const PreviewThemeControlsContext = createContext<{ mode: PreviewMode; onChange: (mode: PreviewMode) => void } | null>(null);
+export const PreviewThemeControlsContext = createContext<{ mode: PreviewMode; onChange: (mode: PreviewMode, scope?: Element) => void } | null>(null);
 
 export function PhonePreviewThemeToggle() {
   const controls = useContext(PreviewThemeControlsContext);
@@ -17,7 +17,7 @@ export function PhonePreviewThemeToggle() {
 export function usePreviewMode() {
   const { theme } = useTheme();
   const [override, setOverride] = useState<PreviewMode | null>(null);
-  const setMode = useCallback((next: PreviewMode) => flipTheme(() => setOverride(next)), []);
+  const setMode = useCallback((next: PreviewMode, scope?: Element) => flipTheme(() => setOverride(next), scope), []);
   return [override ?? theme, setMode] as const;
 }
 
@@ -30,21 +30,20 @@ export function usePreviewTheme() {
 export function PreviewThemeToggle({ label, mode, onChange }: {
   label: string;
   mode: PreviewMode;
-  onChange: (mode: PreviewMode) => void;
+  /** `scope` is the preview that changes. */
+  onChange: (mode: PreviewMode, scope?: Element) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(mode === 'dark');
   useEffect(() => setDark(mode === 'dark'), [mode]);
+  const handleChange = (next: boolean) => {
+    setDark(next);
+    onChange(next ? 'dark' : 'light', ref.current?.closest('.tile, .docs__preview, .lens-demo') ?? undefined);
+  };
   return (
-    <div className="preview-theme-toggle">
+    <div ref={ref} className="preview-theme-toggle">
       <Sun size={15} />
-      <GlassSwitch
-        checked={dark}
-        onChange={(next) => {
-          setDark(next);
-          onChange(next ? 'dark' : 'light');
-        }}
-        aria-label={`${label} dark mode`}
-      />
+      <GlassSwitch checked={dark} onChange={handleChange} aria-label={`${label} dark mode`} />
       <Moon size={15} />
     </div>
   );

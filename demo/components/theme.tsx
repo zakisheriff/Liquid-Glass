@@ -9,9 +9,9 @@ const ThemeContext = createContext<{ theme: Theme; setTheme: (t: Theme) => void 
 });
 
 /** Flips a theme in one go. Page, cards, text and glass each ease their own
- *  colours, so left alone they'd trail one another behind the switch. */
-export function flipTheme(apply: () => void) {
-  const root = document.documentElement;
+ *  colours, so left alone they'd trail one another behind the switch. A single
+ *  preview passes itself as `root`, so the rest of the page isn't restyled. */
+export function flipTheme(apply: () => void, root: Element = document.documentElement) {
   root.setAttribute('data-theme-flip', '');
   apply();
   requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-flip')));

@@ -1,15 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { GlassButton, GlassCard, GlassInput, GlassMenu, GlassNav, GlassSegmented, GlassSheet, GlassSlider, GlassSwitch } from '@zakisheriff/liquid-glass';
+import { useEffect, useRef, useState } from 'react';
+import {
+  GlassAgentTabBar,
+  GlassAlert,
+  GlassButton,
+  GlassCard,
+  GlassInput,
+  GlassMenu,
+  GlassNav,
+  GlassSegmented,
+  GlassSheet,
+  GlassSlider,
+  GlassSpinner,
+  GlassSwitch,
+} from '@zakisheriff/liquid-glass';
 import { Check, Ellipsis, Heart, HeartFill, Play, Plus, Share, Speaker, Sun } from './icons';
+import { AGENT_TABS } from './AgentDemo';
 import { SEARCH_TAB, TABS } from './tabIcons';
 import { SheetFrame } from './SheetFrame';
 import { usePreviewMorph } from './PreviewMorph';
+import { ActionSheetDemo, DatePickerDemo, EditMenuDemo, SelectDemo, TimePickerDemo, ToolbarDemo } from './Showcase';
 
 const TAB_COUNTS = [2, 3, 4, 5];
 
-/** What the menu sorts: `rank` is the recommended order, `age` days since added. */
 const WALLPAPERS = [
   { name: 'Aurora', rank: 1, age: 3, color: 'linear-gradient(135deg, #5e5ce6, #64d2ff)' },
   { name: 'Basalt', rank: 2, age: 1, color: 'linear-gradient(135deg, #3a3a3c, #8e8e93)' },
@@ -21,20 +35,17 @@ const SORTS: Record<string, (a: (typeof WALLPAPERS)[number], b: (typeof WALLPAPE
   'Name A–Z': (a, b) => a.name.localeCompare(b.name),
 };
 
-/** Every material is live in the same scene, so they can be compared together. */
 export function RefractionPlayground() {
   const [segment, setSegment] = useState(0);
   const [tab, setTab] = useState(0);
   const [tabCount, setTabCount] = useState(5);
   const [searchApart, setSearchApart] = useState(true);
   const [labels, setLabels] = useState(true);
-  // Phones start with four tabs and search inside the bar, so it fits.
   useEffect(() => {
     if (!matchMedia('(max-width: 640px)').matches) return;
     setTabCount(4);
     setSearchApart(false);
   }, []);
-  // Tab bar options morph the bar in place, like the Tab bar tile.
   const { ref: dock, morph } = usePreviewMorph();
   const [query, setQuery] = useState('');
   const [volume, setVolume] = useState(64);
@@ -42,10 +53,19 @@ export function RefractionPlayground() {
   const [sound, setSound] = useState(38);
   const [notify, setNotify] = useState(true);
   const [liked, setLiked] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [sort, setSort] = useState('Recommended');
   const [sheet, setSheet] = useState(false);
-  // A bar ends with its Search tab; split, Search becomes its own circle.
+  const [alert, setAlert] = useState(false);
+  const [agent, setAgent] = useState(0);
   const tabs = searchApart ? TABS.slice(0, tabCount) : [...TABS.slice(0, tabCount - 1), SEARCH_TAB];
+
+  useEffect(() => {
+    if (!saving) return;
+    const t = setTimeout(() => setSaving(false), 1800);
+    return () => clearTimeout(t);
+  }, [saving]);
+
   return (
     <div className="playground">
       <div className="playground__search">
@@ -65,8 +85,15 @@ export function RefractionPlayground() {
             <GlassButton destructive>Destructive</GlassButton>
             <GlassButton variant="filled" tint="#30d158" icon={<Play size={16} />}>Play</GlassButton>
             <GlassButton variant="tinted" icon={<Plus size={16} />}>Add</GlassButton>
-            <GlassButton icon={liked ? <HeartFill size={18} /> : <Heart size={18} />} aria-label="Like playground" aria-pressed={liked} tint={liked ? '#ff375f' : undefined} onClick={() => setLiked(!liked)} />
-            <GlassButton icon={<Share size={18} />} aria-label="Share playground" />
+          </div>
+          <div className="playground__buttons">
+            <GlassButton variant="filled" icon={saving ? <GlassSpinner size="sm" /> : undefined} disabled={saving} onClick={() => setSaving(true)}>
+              {saving ? 'Saving…' : 'Save'}
+            </GlassButton>
+            <span className="playground__pair">
+              <GlassButton icon={liked ? <HeartFill size={18} /> : <Heart size={18} />} aria-label="Like playground" aria-pressed={liked} tint={liked ? '#ff375f' : undefined} onClick={() => setLiked(!liked)} />
+              <GlassButton icon={<Share size={18} />} aria-label="Share playground" />
+            </span>
           </div>
         </div>
         <GlassButton className="playground__wide" variant="filled">Continue</GlassButton>
@@ -80,6 +107,7 @@ export function RefractionPlayground() {
         <div className="playground__inline">
           <GlassSlider value={volume} onChange={setVolume} aria-label="Playground volume" />
           <GlassSwitch checked={notify} onChange={setNotify} aria-label="Playground notifications" />
+          <GlassSpinner size="md" aria-label="Playground spinner" />
         </div>
       </div>
       <div className="playground__panel">
@@ -99,10 +127,8 @@ export function RefractionPlayground() {
         <div className="playground__menu-row">
           <div className="playground__menu-actions">
             <GlassMenu className="playground__menu" align="start" icon={<span className="playground__menu-label"><Ellipsis size={20} /><span>{sort}</span></span>} aria-label="Playground menu" width={200} check={<Check size={16} />} items={Object.keys(SORTS).map((label) => ({ label, checked: sort === label, onSelect: () => setSort(label) }))} />
-            {/* Below the menu, so the open menu grows down over the scene. */}
             <GlassButton className="playground__sheet-trigger" variant="filled" aria-label="Open playground sheet" onClick={() => setSheet(true)}>Open Sheet</GlassButton>
           </div>
-          {/* The menu really sorts this list. */}
           <ul className="playground__list" aria-label="Wallpapers">
             {[...WALLPAPERS].sort(SORTS[sort]).map((item) => (
               <li key={item.name}>
@@ -114,6 +140,33 @@ export function RefractionPlayground() {
           </ul>
         </div>
       </div>
+      <div className="playground__panel">
+        <h3>Toolbar</h3>
+        <div className="playground__show"><ToolbarDemo /></div>
+      </div>
+      <div className="playground__panel">
+        <h3>Select, Date &amp; Dialogs</h3>
+        <div className="playground__show"><SelectDemo /><DatePickerDemo /><ActionSheetDemo /><GlassButton size="lg" destructive onClick={() => setAlert(true)}>Show Alert</GlassButton></div>
+      </div>
+      <div className="playground__panel">
+        <h3>Edit Menu</h3>
+        <div className="playground__show"><EditMenuDemo /></div>
+      </div>
+      <div className="playground__panel">
+        <h3>Time Picker</h3>
+        <div className="playground__show"><TimePickerDemo /></div>
+      </div>
+      <div className="playground__panel playground__panel--wide">
+        <h3>Agent Tab Bar</h3>
+        <div className="playground__show"><div className="playground__agent"><GlassAgentTabBar items={AGENT_TABS} activeIndex={agent} onChange={setAgent} onSubmit={() => {}} aria-label="Playground agent tabs" /></div></div>
+      </div>
+      <GlassAlert
+        open={alert}
+        onClose={() => setAlert(false)}
+        title="Leave the Playground?"
+        message="This is only a sample, so nothing will change."
+        actions={[{ label: 'Stay', role: 'cancel' }, { label: 'Leave', role: 'destructive' }]}
+      />
       <GlassSheet open={sheet} onClose={() => setSheet(false)} detents={['medium', 'large']} aria-label="Playground sheet">
         <SheetFrame footer={<GlassButton size="lg" variant="filled" onClick={() => setSheet(false)} style={{ width: '100%' }}>Done</GlassButton>}>
           <div className="playground__sheet">

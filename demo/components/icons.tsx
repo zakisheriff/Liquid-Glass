@@ -56,6 +56,7 @@ export const GitHub = ({ size = 16, ...props }: P) => (
 );
 export const Drop = (props: P) => <Symbol source="/icons/drop-fill.svg" {...props} />;
 export const Sparkle = (props: P) => <Symbol source="/icons/sparkle-fill.svg" {...props} />;
+export const Adjust = (props: P) => <Symbol source="/icons/adjust-bold.svg" {...props} />;
 export const Cellular = (props: P) => <Symbol source="/icons/cell-signal-full-fill.svg" {...props} />;
 export const Battery = (props: P) => <Symbol source="/icons/battery-full-fill.svg" {...props} />;
 export const Compass = (props: P) => <Symbol source="/icons/compass-fill.svg" {...props} />;

@@ -32,12 +32,12 @@ export function usePreviewMorph() {
         nav.style.setProperty('view-transition-name', 'site-nav');
         marked.add(nav);
       }
-      const surfaces = area.querySelectorAll<HTMLElement>('.device__bottom, .stage__column > .lg-track, .lg-menu-surface, .playground__dock > .lg-nav');
+      const surfaces = area.querySelectorAll<HTMLElement>('.device__bottom, .stage__column > .lg-bar, .lg-menu-surface, .playground__dock > .lg-nav');
       surfaces.forEach((surface, i) => {
         const name = `preview-${id}-${i}`;
         surface.style.setProperty('view-transition-name', name);
         marked.add(surface);
-        surface.querySelectorAll<HTMLElement>('.lg-track__item, .device__action, .lg-menu__item').forEach((item) => {
+        surface.querySelectorAll<HTMLElement>('.lg-bar__item, .device__action, .lg-menu__item').forEach((item) => {
           if (item.closest('[data-lg-copy]')) return;
           const label = item.getAttribute('aria-label') ?? item.textContent ?? '';
           item.style.setProperty('view-transition-name', `${name}-${label.replace(/[^a-zA-Z0-9_-]/g, '-')}`);
