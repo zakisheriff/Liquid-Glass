@@ -34,7 +34,7 @@
 
 ---
 
-Glass that bends light rather than just blurring it. Every surface ray-traces its own Snell's-law refraction map through a curved bevel. Lenses magnify and split colour at the rim. Every touch swells, stretches and settles with a jelly wobble, tuned by eye against iOS 26 screen recordings.
+Glass that bends what's behind it, drawn with WebGL2, rather than just blurring it. Lenses magnify and split colour at the rim, and every touch swells, stretches and settles with a jelly wobble.
 
 ## Install
 
