@@ -284,9 +284,9 @@ const [tab, setTab] = useState(0);
     ],
     props: [
       { name: 'icon', type: 'ReactNode', description: 'Icon on the trigger button, such as an ellipsis.' },
-      { name: 'items', type: 'Array<{ label, icon?, checked?, destructive?, disabled?, onSelect? }>', description: 'Menu rows. `checked` adds a trailing checkmark; `destructive` makes the label red.' },
+      { name: 'items', type: 'Array<{ label, icon?, checked?, destructive?, separator?, compact?, disabled?, onSelect? }>', description: 'Menu rows. `checked` adds a trailing checkmark, `destructive` makes the label red, `separator` draws a line above, and `compact` puts items side by side in a row of icons.' },
       { name: 'aria-label', type: 'string', description: 'Accessible name for the trigger. Required.' },
-      { name: 'align', type: "'start' | 'end'", default: "'end'", description: 'Edge of the trigger the menu grows from.' },
+      { name: 'align', type: "'start' | 'center' | 'end'", default: "'end'", description: 'Where on the trigger the menu grows from.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Trigger size, as for GlassButton.' },
       { name: 'width', type: 'number', default: '230', description: 'Menu width in px.' },
       { name: 'check', type: 'ReactNode', description: 'Replaces the trailing checkmark icon.' },
@@ -340,19 +340,21 @@ const [query, setQuery] = useState('');
     name: 'GlassCard',
     id: 'card',
     title: 'Card',
-    summary: 'A refracting glass panel for grouping content and controls: frosted, or clear.',
+    summary: 'A refracting glass panel for grouping content and controls: frosted, clear, or the glass the controls are made of.',
     examples: [
-      { title: 'Regular and clear', code: `import { GlassCard } from '@zakisheriff/liquid-glass';
+      { title: 'Regular, clear and control', code: `import { GlassCard } from '@zakisheriff/liquid-glass';
 
 <GlassCard>Frosted panel</GlassCard>
-<GlassCard variant="clear">See-through panel</GlassCard>` },
+<GlassCard variant="clear">See-through panel</GlassCard>
+<GlassCard variant="control" interactive>Press and drag me</GlassCard>` },
       { title: 'Spacing, corners and tint', code: `<GlassCard padding="20px" radius="32px" tint="rgb(255 55 95 / 0.18)">
   <h3>Now playing</h3>
   <GlassSlider value={progress} onChange={seek} aria-label="Position" />
 </GlassCard>` },
     ],
     props: [
-      { name: 'variant', type: "'regular' | 'clear'", default: "'regular'", description: 'Frosted or see-through glass.' },
+      { name: 'variant', type: "'regular' | 'clear' | 'control'", default: "'regular'", description: 'Frosted glass, see-through glass, or the glass buttons and bars are made of.' },
+      { name: 'interactive', type: 'boolean', default: 'false', description: 'Swells when pressed and leans toward a drag.' },
       { name: 'padding', type: 'string', default: "'24px'", description: 'Inner padding, any CSS length.' },
       { name: 'radius', type: 'string', default: "'28px'", description: 'Corner radius, any CSS length.' },
       { name: 'tint', type: 'string', description: 'CSS colour washed over the glass.' },
@@ -443,6 +445,244 @@ const [open, setOpen] = useState(false);
       { name: 'tint', type: 'string', description: 'CSS colour washed over the glass.' },
       intensity,
     ],
+  },
+  {
+    name: 'GlassTabDock',
+    id: 'tab-dock',
+    title: 'Tab Bar with Search',
+    summary: 'A tab bar with a search circle beside it. Tap the circle and it opens into a field while the tabs fold away into the selected one’s icon.',
+    examples: [
+      { title: 'Tabs and search', code: `import { GlassTabDock } from '@zakisheriff/liquid-glass';
+
+const [tab, setTab] = useState(0);
+<GlassTabDock
+  items={[
+    { label: 'Home', icon: <HomeIcon /> },
+    { label: 'Saved', icon: <BookmarkIcon /> },
+    { label: 'Favorites', icon: <HeartIcon /> },
+  ]}
+  activeIndex={tab}
+  onChange={setTab}
+  searchIcon={<SearchIcon />}
+  onSearch={(text) => find(text)}
+  aria-label="Sections"
+/>` },
+    ],
+    props: [
+      { name: 'items', type: 'Array<{ label, icon?, activeIcon? }>', description: 'The tabs, as for `GlassNav`.' },
+      { name: 'activeIndex', type: 'number', description: 'Index of the selected tab.' },
+      { name: 'onChange', type: '(index: number) => void', description: 'Called with the new tab index.' },
+      { name: 'showLabels', type: 'boolean', default: 'true', description: 'Shows the text under each icon.' },
+      { name: 'searchIcon', type: 'ReactNode', description: 'Icon in the search circle. Required.' },
+      { name: 'searchPlaceholder', type: 'string', default: "'Search'", description: 'Placeholder and accessible name of the field.' },
+      { name: 'searchValue', type: 'string', description: 'Controls the text. Leave it out and the bar keeps its own.' },
+      { name: 'onSearch', type: '(value: string) => void', description: 'Called as the text changes, and with an empty string when search closes.' },
+      { name: 'aria-label', type: 'string', description: 'Accessible name for the tab bar.' },
+    ],
+    notes: ['Escape closes search and puts focus back on the circle.'],
+  },
+  {
+    name: 'GlassToolbar',
+    id: 'toolbar',
+    title: 'Toolbar',
+    summary: 'Buttons that share one piece of glass, as at the top or bottom of an iPhone app. One icon makes a circle.',
+    examples: [
+      { title: 'Icon buttons', code: `import { GlassToolbar } from '@zakisheriff/liquid-glass';
+
+const [liked, setLiked] = useState(false);
+<GlassToolbar
+  aria-label="Photo"
+  items={[
+    { label: 'Love', icon: <HeartIcon />, active: liked, onSelect: () => setLiked(!liked) },
+    { label: 'Share', icon: <ShareIcon />, onSelect: share },
+    { label: 'More', icon: <EllipsisIcon />, onSelect: more },
+  ]}
+/>` },
+      { title: 'Text and sizes', code: `{/* Items without an icon show their label */}
+<GlassToolbar aria-label="Edit" items={[{ label: 'Undo', onSelect: undo }, { label: 'Redo', onSelect: redo }]} />
+<GlassToolbar size="lg" aria-label="Add" items={[{ label: 'Add', icon: <PlusIcon />, onSelect: add }]} />` },
+    ],
+    props: [
+      { name: 'items', type: 'Array<{ label, icon?, active?, tint?, disabled?, onSelect? }>', description: 'The buttons. `label` is the text, or the accessible name when there is an icon. `active` shows a toggle as on.' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Height: 36, 44 or 52px.' },
+      intensity,
+    ],
+    passthrough: 'any `<div>` attribute, such as `aria-label` or `className`',
+  },
+  {
+    name: 'GlassSelect',
+    id: 'select',
+    title: 'Select',
+    summary: 'A button showing the current choice that melts into a list of the others. Slide straight to one and let go to pick it.',
+    examples: [
+      { title: 'Pick one', code: `import { GlassSelect } from '@zakisheriff/liquid-glass';
+
+const [city, setCity] = useState('Colombo');
+<GlassSelect
+  aria-label="City"
+  options={['Colombo', 'Kandy', 'Galle', 'Jaffna']}
+  value={city}
+  onChange={setCity}
+/>` },
+      { title: 'Values, labels and a placeholder', code: `<GlassSelect
+  aria-label="Currency"
+  placeholder="Currency"
+  options={[
+    { value: 'usd', label: 'US Dollar' },
+    { value: 'eur', label: 'Euro' },
+    { value: 'jpy', label: 'Yen', disabled: true },
+  ]}
+  value={currency}
+  onChange={setCurrency}
+/>` },
+    ],
+    props: [
+      { name: 'options', type: 'Array<string | { value, label, icon?, disabled? }>', description: 'The choices. A string is both value and label.' },
+      { name: 'value', type: 'string', description: 'The chosen value.' },
+      { name: 'onChange', type: '(value: string) => void', description: 'Called with the new value.' },
+      { name: 'aria-label', type: 'string', description: 'Accessible name. Required.' },
+      { name: 'placeholder', type: 'string', default: "'Select'", description: 'Shown while no option matches `value`.' },
+      { name: 'align', type: "'start' | 'end'", default: "'start'", description: 'Edge the list grows from.' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Button size, as for GlassButton.' },
+      { name: 'width', type: 'number', default: '230', description: 'Width of the open list in px.' },
+      { name: 'className', type: 'string', description: 'Applied to the wrapper.' },
+    ],
+    notes: ['The button is always as wide as its longest option, so picking another never moves it.'],
+  },
+  {
+    name: 'GlassEditMenu',
+    id: 'edit-menu',
+    title: 'Edit Menu',
+    summary: 'The row of actions that floats above selected text. It shows a few at a time, with arrows for the rest.',
+    examples: [
+      { title: 'Actions for selected text', code: `import { GlassEditMenu } from '@zakisheriff/liquid-glass';
+
+const [open, setOpen] = useState(true);
+<GlassEditMenu
+  open={open}
+  onClose={() => setOpen(false)}
+  items={[
+    { label: 'Copy', onSelect: copy },
+    { label: 'Look Up', onSelect: lookUp },
+    { label: 'Translate', onSelect: translate },
+    { label: 'Search Web', onSelect: searchWeb },
+    { label: 'Share', onSelect: share },
+  ]}
+/>` },
+    ],
+    props: [
+      { name: 'open', type: 'boolean', description: 'Whether the menu is shown.' },
+      { name: 'items', type: 'Array<{ label, icon?, destructive?, onSelect? }>', description: 'The actions, in order.' },
+      { name: 'pageSize', type: 'number', default: '3', description: 'How many show before the arrow.' },
+      { name: 'onClose', type: '() => void', description: 'Runs after an item is picked, and on Escape.' },
+    ],
+    passthrough: 'any `<div>` attribute, such as `style` or `className`',
+    notes: ['It appears where you put it: place it above the selection with your own positioned wrapper.'],
+  },
+  {
+    name: 'GlassActionSheet',
+    id: 'action-sheet',
+    title: 'Action Sheet',
+    summary: 'A button that opens a short list of choices about what it is about to do. The choices grow out of the button itself.',
+    examples: [
+      { title: 'Choices from a button', code: `import { GlassActionSheet } from '@zakisheriff/liquid-glass';
+
+<GlassActionSheet
+  message="Your changes will be lost."
+  actions={[
+    { label: 'Discard Changes', role: 'destructive', onSelect: discard },
+    { label: 'Save Draft', onSelect: save },
+  ]}
+>
+  Close Draft
+</GlassActionSheet>` },
+    ],
+    props: [
+      { name: 'actions', type: "Array<{ label, role?: 'default' | 'destructive', disabled?, onSelect? }>", description: 'The choices, top to bottom.' },
+      { name: 'message', type: 'ReactNode', description: 'Why it is asking, in a line or two.' },
+      { name: 'title', type: 'ReactNode', description: 'A bold line above the message.' },
+      { name: 'side', type: "'top' | 'bottom'", default: "'top'", description: 'Preferred side of the button. Flips when there is no room.' },
+      { name: 'children', type: 'ReactNode', description: 'The button’s text.' },
+    ],
+    passthrough: 'every `GlassButton` prop except `onClick`, such as `size`, `variant` or `icon`',
+  },
+  {
+    name: 'GlassDatePicker',
+    id: 'date-picker',
+    title: 'Date Picker',
+    summary: 'A button showing the date that opens a glass calendar. Tap the month to spin straight to another month and year.',
+    examples: [
+      { title: 'Pick a day', code: `import { GlassDatePicker } from '@zakisheriff/liquid-glass';
+
+const [date, setDate] = useState(new Date());
+<GlassDatePicker value={date} onChange={setDate} />` },
+      { title: 'Limits and language', code: `{/* Weeks start on Monday, and only 2027 can be picked */}
+<GlassDatePicker
+  value={date}
+  onChange={setDate}
+  min={new Date(2027, 0, 1)}
+  max={new Date(2027, 11, 31)}
+  locale="en-GB"
+  weekStart={1}
+/>` },
+    ],
+    props: [
+      { name: 'value', type: 'Date', description: 'The chosen day.' },
+      { name: 'onChange', type: '(value: Date) => void', description: 'Called with the new day.' },
+      { name: 'min', type: 'Date', description: 'Earliest day that can be picked.' },
+      { name: 'max', type: 'Date', description: 'Latest day that can be picked.' },
+      { name: 'locale', type: 'string', default: "'en-US'", description: 'Language for month and day names.' },
+      { name: 'weekStart', type: '0 | 1', default: '0', description: 'First column: 0 is Sunday, 1 is Monday.' },
+      { name: 'side', type: "'top' | 'bottom'", default: "'bottom'", description: 'Preferred side of the button. Flips when there is no room.' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Button size, as for GlassButton.' },
+      { name: 'aria-label', type: 'string', default: "'Date'", description: 'Accessible name.' },
+      { name: 'className', type: 'string', description: 'Applied to the wrapper.' },
+    ],
+  },
+  {
+    name: 'GlassTimePicker',
+    id: 'time-picker',
+    title: 'Time Picker',
+    summary: 'Drums for the hour and minute under a band of glass. Flick, drag or use the arrow keys.',
+    examples: [
+      { title: 'Hours and minutes', code: `import { GlassTimePicker } from '@zakisheriff/liquid-glass';
+
+const [time, setTime] = useState('09:41');
+<GlassTimePicker value={time} onChange={setTime} />` },
+      { title: '24-hour, in steps', code: `<GlassTimePicker hour12={false} minuteStep={5} value={time} onChange={setTime} />` },
+    ],
+    props: [
+      { name: 'value', type: 'string', description: '24-hour time as `HH:MM`, like a native time input.' },
+      { name: 'onChange', type: '(value: string) => void', description: 'Called with the new time, also as `HH:MM`.' },
+      { name: 'hour12', type: 'boolean', default: 'true', description: 'Shows 12-hour drums with AM and PM.' },
+      { name: 'minuteStep', type: 'number', default: '1', description: 'Minutes between two rows.' },
+    ],
+    passthrough: 'any `<div>` attribute, such as `className`',
+  },
+  {
+    name: 'GlassSpinner',
+    id: 'spinner',
+    title: 'Spinner',
+    summary: 'A loading spinner that takes the colour of the text around it.',
+    examples: [
+      { title: 'Sizes', code: `import { GlassSpinner } from '@zakisheriff/liquid-glass';
+
+<GlassSpinner size="sm" aria-label="Loading" />
+<GlassSpinner aria-label="Loading" />
+<GlassSpinner size="lg" aria-label="Loading" />` },
+      { title: 'Inside a button', code: `<GlassButton
+  variant="filled"
+  disabled={saving}
+  icon={saving ? <GlassSpinner size="sm" aria-hidden="true" /> : undefined}
+  onClick={save}
+>
+  {saving ? 'Saving…' : 'Save'}
+</GlassButton>` },
+    ],
+    props: [
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Diameter: 16, 20 or 32px.' },
+    ],
+    passthrough: 'any `<span>` attribute, such as `aria-label`',
   },
 ];
 

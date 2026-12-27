@@ -70,6 +70,14 @@ Works with Next.js (the bundle is marked `"use client"`), Vite and CRA.
 | [Card](#card--glasscard) | `GlassCard` | Refracting panel, frosted or clear. |
 | [Sheet](#sheet--glasssheet) | `GlassSheet` | Bottom sheet. Drag or flick to dismiss; with detents, half height to full screen. |
 | [Alert](#alert--glassalert) | `GlassAlert` | iPhone-style alert for a short question or message, with one, two or stacked buttons. |
+| [Tab Bar with Search](#tab-bar-with-search--glasstabdock) | `GlassTabDock` | Tab bar with a search circle that opens into a field. |
+| [Toolbar](#toolbar--glasstoolbar) | `GlassToolbar` | Icon or text buttons that share one piece of glass. |
+| [Select](#select--glassselect) | `GlassSelect` | A button that melts into a list of choices. |
+| [Edit Menu](#edit-menu--glasseditmenu) | `GlassEditMenu` | The row of actions above selected text. |
+| [Action Sheet](#action-sheet--glassactionsheet) | `GlassActionSheet` | A button that opens a short list of choices. |
+| [Date Picker](#date-picker--glassdatepicker) | `GlassDatePicker` | A button that opens a glass calendar. |
+| [Time Picker](#time-picker--glasstimepicker) | `GlassTimePicker` | Hour and minute drums, 12-hour or 24-hour. |
+| [Spinner](#spinner--glassspinner) | `GlassSpinner` | Loading spinner in three sizes. |
 
 Every example below assumes `useState` from React and the stylesheet imported once. Icons such as `<PlusIcon />` stand for any React node, like an SVG icon component. `intensity` (1–10) scales refraction strength on every component.
 
@@ -450,9 +458,9 @@ import { GlassMenu } from '@zakisheriff/liquid-glass';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `icon` | `ReactNode` |  | Icon on the trigger button, such as an ellipsis. |
-| `items` | `Array<{ label, icon?, checked?, destructive?, disabled?, onSelect? }>` |  | Menu rows. `checked` adds a trailing checkmark; `destructive` makes the label red. |
+| `items` | `Array<{ label, icon?, checked?, destructive?, separator?, compact?, disabled?, onSelect? }>` |  | Menu rows. `checked` adds a trailing checkmark, `destructive` makes the label red, `separator` draws a line above, and `compact` puts items side by side in a row of icons. |
 | `aria-label` | `string` |  | Accessible name for the trigger. Required. |
-| `align` | `'start' \| 'end'` | `'end'` | Edge of the trigger the menu grows from. |
+| `align` | `'start' \| 'center' \| 'end'` | `'end'` | Where on the trigger the menu grows from. |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Trigger size, as for GlassButton. |
 | `width` | `number` | `230` | Menu width in px. |
 | `check` | `ReactNode` |  | Replaces the trailing checkmark icon. |
@@ -519,15 +527,16 @@ Also accepts every other `<input>` prop (`name`, `autoFocus`, `disabled`, …), 
 
 ### Card · `GlassCard`
 
-A refracting glass panel for grouping content and controls: frosted, or clear.
+A refracting glass panel for grouping content and controls: frosted, clear, or the glass the controls are made of.
 
-**Regular and clear**
+**Regular, clear and control**
 
 ```tsx
 import { GlassCard } from '@zakisheriff/liquid-glass';
 
 <GlassCard>Frosted panel</GlassCard>
 <GlassCard variant="clear">See-through panel</GlassCard>
+<GlassCard variant="control" interactive>Press and drag me</GlassCard>
 ```
 
 **Spacing, corners and tint**
@@ -541,7 +550,8 @@ import { GlassCard } from '@zakisheriff/liquid-glass';
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `variant` | `'regular' \| 'clear'` | `'regular'` | Frosted or see-through glass. |
+| `variant` | `'regular' \| 'clear' \| 'control'` | `'regular'` | Frosted glass, see-through glass, or the glass buttons and bars are made of. |
+| `interactive` | `boolean` | `false` | Swells when pressed and leans toward a drag. |
 | `padding` | `string` | `'24px'` | Inner padding, any CSS length. |
 | `radius` | `string` | `'28px'` | Corner radius, any CSS length. |
 | `tint` | `string` |  | CSS colour washed over the glass. |
@@ -656,18 +666,302 @@ const [open, setOpen] = useState(false);
 | `container` | `HTMLElement \| null` | `viewport` | Positioned element to keep the alert inside. |
 | `tint` | `string` |  | CSS colour washed over the glass. |
 | `intensity` | `number (1–10)` | `5` | Refraction strength, from subtle to heavy. |
+
+### Tab Bar with Search · `GlassTabDock`
+
+A tab bar with a search circle beside it. Tap the circle and it opens into a field while the tabs fold away into the selected one’s icon.
+
+**Tabs and search**
+
+```tsx
+import { GlassTabDock } from '@zakisheriff/liquid-glass';
+
+const [tab, setTab] = useState(0);
+<GlassTabDock
+  items={[
+    { label: 'Home', icon: <HomeIcon /> },
+    { label: 'Saved', icon: <BookmarkIcon /> },
+    { label: 'Favorites', icon: <HeartIcon /> },
+  ]}
+  activeIndex={tab}
+  onChange={setTab}
+  searchIcon={<SearchIcon />}
+  onSearch={(text) => find(text)}
+  aria-label="Sections"
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `Array<{ label, icon?, activeIcon? }>` |  | The tabs, as for `GlassNav`. |
+| `activeIndex` | `number` |  | Index of the selected tab. |
+| `onChange` | `(index: number) => void` |  | Called with the new tab index. |
+| `showLabels` | `boolean` | `true` | Shows the text under each icon. |
+| `searchIcon` | `ReactNode` |  | Icon in the search circle. Required. |
+| `searchPlaceholder` | `string` | `'Search'` | Placeholder and accessible name of the field. |
+| `searchValue` | `string` |  | Controls the text. Leave it out and the bar keeps its own. |
+| `onSearch` | `(value: string) => void` |  | Called as the text changes, and with an empty string when search closes. |
+| `aria-label` | `string` |  | Accessible name for the tab bar. |
+
+Escape closes search and puts focus back on the circle.
+
+### Toolbar · `GlassToolbar`
+
+Buttons that share one piece of glass, as at the top or bottom of an iPhone app. One icon makes a circle.
+
+**Icon buttons**
+
+```tsx
+import { GlassToolbar } from '@zakisheriff/liquid-glass';
+
+const [liked, setLiked] = useState(false);
+<GlassToolbar
+  aria-label="Photo"
+  items={[
+    { label: 'Love', icon: <HeartIcon />, active: liked, onSelect: () => setLiked(!liked) },
+    { label: 'Share', icon: <ShareIcon />, onSelect: share },
+    { label: 'More', icon: <EllipsisIcon />, onSelect: more },
+  ]}
+/>
+```
+
+**Text and sizes**
+
+```tsx
+{/* Items without an icon show their label */}
+<GlassToolbar aria-label="Edit" items={[{ label: 'Undo', onSelect: undo }, { label: 'Redo', onSelect: redo }]} />
+<GlassToolbar size="lg" aria-label="Add" items={[{ label: 'Add', icon: <PlusIcon />, onSelect: add }]} />
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `Array<{ label, icon?, active?, tint?, disabled?, onSelect? }>` |  | The buttons. `label` is the text, or the accessible name when there is an icon. `active` shows a toggle as on. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Height: 36, 44 or 52px. |
+| `intensity` | `number (1–10)` | `5` | Refraction strength, from subtle to heavy. |
+
+Also accepts any `<div>` attribute, such as `aria-label` or `className`.
+
+### Select · `GlassSelect`
+
+A button showing the current choice that melts into a list of the others. Slide straight to one and let go to pick it.
+
+**Pick one**
+
+```tsx
+import { GlassSelect } from '@zakisheriff/liquid-glass';
+
+const [city, setCity] = useState('Colombo');
+<GlassSelect
+  aria-label="City"
+  options={['Colombo', 'Kandy', 'Galle', 'Jaffna']}
+  value={city}
+  onChange={setCity}
+/>
+```
+
+**Values, labels and a placeholder**
+
+```tsx
+<GlassSelect
+  aria-label="Currency"
+  placeholder="Currency"
+  options={[
+    { value: 'usd', label: 'US Dollar' },
+    { value: 'eur', label: 'Euro' },
+    { value: 'jpy', label: 'Yen', disabled: true },
+  ]}
+  value={currency}
+  onChange={setCurrency}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `options` | `Array<string \| { value, label, icon?, disabled? }>` |  | The choices. A string is both value and label. |
+| `value` | `string` |  | The chosen value. |
+| `onChange` | `(value: string) => void` |  | Called with the new value. |
+| `aria-label` | `string` |  | Accessible name. Required. |
+| `placeholder` | `string` | `'Select'` | Shown while no option matches `value`. |
+| `align` | `'start' \| 'end'` | `'start'` | Edge the list grows from. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Button size, as for GlassButton. |
+| `width` | `number` | `230` | Width of the open list in px. |
+| `className` | `string` |  | Applied to the wrapper. |
+
+The button is always as wide as its longest option, so picking another never moves it.
+
+### Edit Menu · `GlassEditMenu`
+
+The row of actions that floats above selected text. It shows a few at a time, with arrows for the rest.
+
+**Actions for selected text**
+
+```tsx
+import { GlassEditMenu } from '@zakisheriff/liquid-glass';
+
+const [open, setOpen] = useState(true);
+<GlassEditMenu
+  open={open}
+  onClose={() => setOpen(false)}
+  items={[
+    { label: 'Copy', onSelect: copy },
+    { label: 'Look Up', onSelect: lookUp },
+    { label: 'Translate', onSelect: translate },
+    { label: 'Search Web', onSelect: searchWeb },
+    { label: 'Share', onSelect: share },
+  ]}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` |  | Whether the menu is shown. |
+| `items` | `Array<{ label, icon?, destructive?, onSelect? }>` |  | The actions, in order. |
+| `pageSize` | `number` | `3` | How many show before the arrow. |
+| `onClose` | `() => void` |  | Runs after an item is picked, and on Escape. |
+
+Also accepts any `<div>` attribute, such as `style` or `className`.
+
+It appears where you put it: place it above the selection with your own positioned wrapper.
+
+### Action Sheet · `GlassActionSheet`
+
+A button that opens a short list of choices about what it is about to do. The choices grow out of the button itself.
+
+**Choices from a button**
+
+```tsx
+import { GlassActionSheet } from '@zakisheriff/liquid-glass';
+
+<GlassActionSheet
+  message="Your changes will be lost."
+  actions={[
+    { label: 'Discard Changes', role: 'destructive', onSelect: discard },
+    { label: 'Save Draft', onSelect: save },
+  ]}
+>
+  Close Draft
+</GlassActionSheet>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `actions` | `Array<{ label, role?: 'default' \| 'destructive', disabled?, onSelect? }>` |  | The choices, top to bottom. |
+| `message` | `ReactNode` |  | Why it is asking, in a line or two. |
+| `title` | `ReactNode` |  | A bold line above the message. |
+| `side` | `'top' \| 'bottom'` | `'top'` | Preferred side of the button. Flips when there is no room. |
+| `children` | `ReactNode` |  | The button’s text. |
+
+Also accepts every `GlassButton` prop except `onClick`, such as `size`, `variant` or `icon`.
+
+### Date Picker · `GlassDatePicker`
+
+A button showing the date that opens a glass calendar. Tap the month to spin straight to another month and year.
+
+**Pick a day**
+
+```tsx
+import { GlassDatePicker } from '@zakisheriff/liquid-glass';
+
+const [date, setDate] = useState(new Date());
+<GlassDatePicker value={date} onChange={setDate} />
+```
+
+**Limits and language**
+
+```tsx
+{/* Weeks start on Monday, and only 2027 can be picked */}
+<GlassDatePicker
+  value={date}
+  onChange={setDate}
+  min={new Date(2027, 0, 1)}
+  max={new Date(2027, 11, 31)}
+  locale="en-GB"
+  weekStart={1}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `Date` |  | The chosen day. |
+| `onChange` | `(value: Date) => void` |  | Called with the new day. |
+| `min` | `Date` |  | Earliest day that can be picked. |
+| `max` | `Date` |  | Latest day that can be picked. |
+| `locale` | `string` | `'en-US'` | Language for month and day names. |
+| `weekStart` | `0 \| 1` | `0` | First column: 0 is Sunday, 1 is Monday. |
+| `side` | `'top' \| 'bottom'` | `'bottom'` | Preferred side of the button. Flips when there is no room. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Button size, as for GlassButton. |
+| `aria-label` | `string` | `'Date'` | Accessible name. |
+| `className` | `string` |  | Applied to the wrapper. |
+
+### Time Picker · `GlassTimePicker`
+
+Drums for the hour and minute under a band of glass. Flick, drag or use the arrow keys.
+
+**Hours and minutes**
+
+```tsx
+import { GlassTimePicker } from '@zakisheriff/liquid-glass';
+
+const [time, setTime] = useState('09:41');
+<GlassTimePicker value={time} onChange={setTime} />
+```
+
+**24-hour, in steps**
+
+```tsx
+<GlassTimePicker hour12={false} minuteStep={5} value={time} onChange={setTime} />
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` |  | 24-hour time as `HH:MM`, like a native time input. |
+| `onChange` | `(value: string) => void` |  | Called with the new time, also as `HH:MM`. |
+| `hour12` | `boolean` | `true` | Shows 12-hour drums with AM and PM. |
+| `minuteStep` | `number` | `1` | Minutes between two rows. |
+
+Also accepts any `<div>` attribute, such as `className`.
+
+### Spinner · `GlassSpinner`
+
+A loading spinner that takes the colour of the text around it.
+
+**Sizes**
+
+```tsx
+import { GlassSpinner } from '@zakisheriff/liquid-glass';
+
+<GlassSpinner size="sm" aria-label="Loading" />
+<GlassSpinner aria-label="Loading" />
+<GlassSpinner size="lg" aria-label="Loading" />
+```
+
+**Inside a button**
+
+```tsx
+<GlassButton
+  variant="filled"
+  disabled={saving}
+  icon={saving ? <GlassSpinner size="sm" aria-hidden="true" /> : undefined}
+  onClick={save}
+>
+  {saving ? 'Saving…' : 'Save'}
+</GlassButton>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Diameter: 16, 20 or 32px. |
+
+Also accepts any `<span>` attribute, such as `aria-label`.
 <!-- components:end -->
 
 ## Lightweight
 
-About **31 KB of JavaScript and 5.5 KB of CSS gzipped**, with **no runtime dependencies** (React and React DOM are peers).
+About **109 KB of JavaScript and 10 KB of CSS gzipped**, with **no runtime dependencies** (React and React DOM are peers).
 
-- Refraction maps are computed once per glass size, cached and shared, then drawn by the browser. Nothing is recalculated while you scroll.
+- All glass is drawn by one shared WebGL2 engine, and only when something changes.
 - Springs run on one shared animation frame loop and stop when they settle.
-- Lens copies only copy and lay out content while a control is pressed, and stop entirely off screen.
-- Refraction pauses while the page scrolls and for glass off screen; blur and the rim carry the look in motion.
-- On slower devices resting surfaces keep blur and rim only, and lenses still bend while held. The quality is picked from the device and the first scrolls; `setGlassQuality('high' | 'low' | 'auto')` pins it.
-- The demo page, with 99 glass elements, holds about 11 MB of JavaScript memory and renders at 60 fps in Chrome.
+- Custom shapes made with `useRefraction` pause their bending while the page scrolls and off screen. `setGlassQuality('high' | 'low' | 'auto')` pins the quality for them.
 
 The GPU cost is in what moves *under* the glass. Keep large refracting panels over static or slow content, prefer a few large glass surfaces over many small overlapping ones, and lower `intensity` (or use `GlassCard variant="clear"`) for low-end devices.
 
@@ -692,9 +986,10 @@ Lenses take `stretch: 1` for the iOS rim, where light under the edge smears out 
 
 ## Browser support
 
-- **Chrome / Edge / Arc:** live refraction of anything behind the glass through `backdrop-filter: url(#svg)`. Tab and segmented lenses refract a tinted live copy of the bar, so everything inside the lens takes the active colour.
-- **Safari:** lenses (switch, slider, tab bar, segmented) refract a live copy of the content beneath them, bending and stretching it into the rim. Bars, buttons and cards over arbitrary page content get frosting, rims and motion.
-- **Firefox:** uses the same path as Safari; not yet tested.
+- **Chrome, Safari and Firefox:** every component is drawn with WebGL2, so the glass bends what is behind it the same way in each. Firefox uses the same path but is not yet tested.
+- **Images from another site** need CORS headers to be bent.
+- **Without WebGL2:** components fall back to translucent CSS glass with a blur and a rim.
+- **Custom shapes** that use `useRefraction` without `dome` bend the live page in Chromium only.
 - Respects `prefers-reduced-motion` and `prefers-reduced-transparency`.
 
 ## Develop

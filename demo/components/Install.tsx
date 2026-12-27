@@ -37,24 +37,32 @@ export default function QuickSettings() {
 
 const PROMPT = `Add Apple-style Liquid Glass to this React / Next.js app using @zakisheriff/liquid-glass.
 
-1. Install it: npm i @zakisheriff/liquid-glass
+1. Install version 5 or later: npm i @zakisheriff/liquid-glass@latest
 2. Import the stylesheet once at the app root: import '@zakisheriff/liquid-glass/styles.css'
 3. Replace existing UI with the glass components where they fit:
    - Buttons → GlassButton (variant: glass | clear | tinted | tinted-filled | filled, plus destructive, tint, size, icon, href). Icon-only buttons need an aria-label
    - Toggles → GlassSwitch (checked, onChange(checked))
    - Bottom / tab navigation → GlassNav (items: { label, icon, activeIcon? }[], activeIndex, onChange(index))
+   - Tab bar with search beside it → GlassTabDock (the same props as GlassNav, plus searchIcon, searchPlaceholder, onSearch(text))
    - AI / chat app bottom bar → GlassAgentTabBar (items: { label, icon, activeIcon }[], activeIndex, onChange, onSubmit)
    - Tabs / filters → GlassSegmented (options: string[], value: the selected index, onChange(index))
    - Range inputs → GlassSlider (value, onChange(number), min, max, step; showThumb={false} for Control Center blocks)
    - Search / text fields → GlassInput (value, onChange(event); type="search" and onClear for a search field)
-   - Dropdowns / "more" menus → GlassMenu (icon, aria-label, items: { label, icon, checked, destructive, onSelect }[])
-   - Panels → GlassCard (padding, radius, tint, variant: regular | clear) · Bottom sheets / modals → GlassSheet (open, onClose)
+   - Groups of icon buttons → GlassToolbar (items: { label, icon, active, disabled, onSelect }[], aria-label)
+   - "More" menus → GlassMenu (icon, aria-label, items: { label, icon, checked, destructive, separator, compact, onSelect }[])
+   - Select boxes → GlassSelect (options: string[] or { value, label }[], value, onChange(value), aria-label)
+   - Menu above selected text → GlassEditMenu (open, onClose, items: { label, onSelect }[])
+   - Date fields → GlassDatePicker (value: Date, onChange(date), min, max, aria-label)
+   - Time fields → GlassTimePicker (value: 'HH:MM' in 24-hour time, onChange(value), hour12, minuteStep)
+   - Panels → GlassCard (padding, radius, tint, variant: regular | clear | control, interactive) · Bottom sheets / modals → GlassSheet (open, onClose)
    - Confirmations / messages → GlassAlert (open, onClose, title, message, actions: { label, role, onSelect }[])
-4. Glass needs something behind it to bend: place bars and controls over images, gradients or scrolling content, not flat white.
+   - Choices about one action → GlassActionSheet (children: the button's text, message, actions: { label, role, onSelect }[]). It draws its own button and opens from it
+   - Loading → GlassSpinner (size, aria-label)
+4. Glass needs something behind it to bend: place bars and controls over images, gradients or scrolling content, not flat white. Images from another domain need CORS headers and crossOrigin="anonymous", or the glass can't bend them.
 5. Theme: follow the system, or set data-theme="light" | "dark" on <html>.
 6. In Next.js, add 'use client' to components that own interactive state. Import the stylesheet from app/layout.tsx (App Router) or pages/_app.tsx (Pages Router).
 7. Keep what already works: same state, handlers, routes, text and accessibility labels. Change only the UI layer.
-8. Don't add your own backdrop-filter, blur, border or press animation to these components, and don't put overflow: hidden, opacity or filter on a parent of the tab bar, segmented control or slider: it clips or breaks the lens. Use the props, or the --lg-* CSS variables.
+8. Don't add your own backdrop-filter, blur, border or press animation to these components, and don't put overflow: hidden, opacity or filter on their direct parent: it clips or breaks the glass. Use the props, or the --lg-* CSS variables.
 9. Use my existing icons, or any icon set already installed. Don't use emoji as icons.
 10. When done, run the type check and build, open the app in light and dark mode and at phone width, and tell me what you changed.
 

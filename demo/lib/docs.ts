@@ -24,34 +24,38 @@ export const COMPONENTS = [
   { name: 'GlassCard', description: 'A glass panel for grouping content and controls.', props: 'variant, padding, radius, children' },
   { name: 'GlassSheet', description: 'A bottom sheet with a spring entrance and drag-to-dismiss. With detents it opens at half height and expands to full screen. Pass a container element to keep it inside an app preview.', props: "open, onClose, detents: ['medium', 'large'], container, children" },
   { name: 'GlassAlert', description: 'A small question or message in the middle of the screen, like an iPhone alert. Buttons sit side by side, or stack when their labels are long. It gives a little when pulled and springs back. The page behind it cannot be used until it closes.', props: "open, onClose, title, message, actions: { label, role?: 'cancel' | 'destructive', onSelect? }[], children, container" },
+  { name: 'GlassTabDock', description: 'A tab bar with a search circle beside it that opens into a field while the tabs fold away.', props: 'items, activeIndex, onChange, searchIcon, searchPlaceholder, searchValue, onSearch' },
+  { name: 'GlassToolbar', description: 'Buttons grouped on one piece of glass, with icons or text.', props: 'items: { label, icon?, active?, tint?, disabled?, onSelect? }[], size, aria-label' },
+  { name: 'GlassSelect', description: 'A button showing the current choice that melts into a list of the others.', props: 'options, value, onChange, aria-label, placeholder, align, size, width' },
+  { name: 'GlassEditMenu', description: 'The row of actions that floats above selected text, with arrows for the rest.', props: 'open, onClose, items: { label, icon?, destructive?, onSelect? }[], pageSize' },
+  { name: 'GlassActionSheet', description: 'A button that opens a short list of choices about what it is about to do.', props: "children, message, title, actions: { label, role?: 'destructive', onSelect? }[], side" },
+  { name: 'GlassDatePicker', description: 'A button showing the date that opens a glass calendar, with month and year drums.', props: 'value: Date, onChange, min, max, locale, weekStart, side, size' },
+  { name: 'GlassTimePicker', description: 'Hour and minute drums under a band of glass, 12-hour or 24-hour.', props: "value: 'HH:MM', onChange, hour12, minuteStep" },
+  { name: 'GlassSpinner', description: 'A loading spinner that takes the colour of the text around it.', props: 'size, aria-label' },
 ];
 
-/** Measured on the full demo page (99 glass elements) in Chromium. */
+/** Gzipped size of the built package. */
 export const PERFORMANCE = {
-  js: '≈31 KB',
-  css: '≈5.5 KB',
+  js: '≈109 KB',
+  css: '≈10 KB',
   points: [
     'No runtime dependencies. React and React DOM are the only peers.',
-    'Refraction maps are computed once per glass size, cached and shared, then drawn by the browser. Nothing is recalculated while you scroll.',
+    'All glass is drawn by one shared WebGL2 engine, and only when something changes.',
     'Springs run on one shared animation frame loop and stop when they settle.',
-    'Lens copies only copy and lay out content while a control is pressed, and stop entirely off screen.',
-    'Refraction pauses while the page scrolls and for glass off screen; blur and the rim carry the look in motion.',
-    'On slower devices resting surfaces keep blur and rim only, and lenses still bend while held. setGlassQuality() pins high or low.',
-    'The demo page, with 99 glass elements, holds about 11 MB of JavaScript memory and renders at 60 fps.',
+    'Custom shapes made with useRefraction pause their bending while the page scrolls and off screen. setGlassQuality() pins high or low for them.',
   ],
   tips: [
     'The GPU cost is in what moves under the glass. Keep large refracting panels over static or slow content.',
     'Use a few large glass surfaces rather than many small overlapping ones.',
     'Lower intensity, or use GlassCard variant="clear", on low-end devices.',
-    "Quality is picked automatically from the device and the first scrolls. Call setGlassQuality('high') or setGlassQuality('low') to fix it.",
   ],
 };
 
 export const FAQS = [
-  { question: 'Is liquid glass lightweight enough for a website?', answer: 'Yes. The whole library is about 31 KB of JavaScript and 5.5 KB of CSS gzipped, with no runtime dependencies. Refraction maps are computed once per size and cached, springs stop when they settle, and lens copies only do work while a control is pressed. The GPU does the drawing, so keep large refracting panels over content that is not constantly animating.' },
+  { question: 'Is liquid glass lightweight enough for a website?', answer: 'Yes. The whole library is about 109 KB of JavaScript and 10 KB of CSS gzipped, with no runtime dependencies. Glass is redrawn only when something changes, and springs stop when they settle. The GPU does the drawing, so keep large refracting panels over content that is not constantly animating.' },
   { question: 'What is Liquid Glass for the Web?', answer: '@zakisheriff/liquid-glass is an open-source React component library by Zaki Sheriff. It brings an Apple-inspired liquid glass appearance to web apps, with refraction, translucent surfaces and spring-based touch interactions. It is an independent project, not an Apple product.' },
   { question: 'How do I add liquid glass to a React or Next.js app?', answer: "Run npm i @zakisheriff/liquid-glass, import @zakisheriff/liquid-glass/styles.css once, then import the components you need. In Next.js, import the stylesheet in app/layout.tsx or pages/_app.tsx and add 'use client' to components that manage state. React and React DOM 17 or later are required." },
-  { question: 'Does liquid glass work in Safari, Firefox and Chrome?', answer: 'Yes. Chromium applies SVG displacement to the live backdrop. In Safari and Firefox the lenses (switch, slider, tab bar, segmented control) refract a live copy of the content beneath them, bending and stretching it at the rim; bars, buttons and cards there use translucent glass and highlights. The demo also includes a WebGL refraction example. Place glass over gradients, images or content to make the effect visible.' },
+  { question: 'Does liquid glass work in Safari, Firefox and Chrome?', answer: 'Yes. Every component is drawn with WebGL2, so the glass bends what is behind it the same way in Chrome, Safari and Firefox. Without WebGL2, components fall back to translucent CSS glass with a blur and a rim. The demo also includes a WebGL refraction example. Place glass over gradients, images or content to make the effect visible.' },
   { question: 'Is the React liquid glass library free to use?', answer: 'Yes. The component library is MIT licensed and can be used in personal and commercial projects under that license. See the repository license and third-party notices for details.' },
 ];
 
@@ -92,7 +96,7 @@ Tips:
 ${PERFORMANCE.tips.map(p => `- ${p}`).join('\n')}
 
 ## Browser rendering
-Chromium uses SVG backdrop displacement for bars, buttons and cards, and refracts a tinted live copy inside tab and segmented lenses. Safari and Firefox use translucent material, highlights and magnified live copies inside lenses (switch, slider, tab bar, segmented). Effects are not identical across browsers. The demo's large refraction lens uses WebGL.
+Every component is drawn with WebGL2, so the glass bends what is behind it the same way in Chrome, Safari and Firefox. Firefox is not yet tested. Images from another site need CORS headers to be bent. Without WebGL2, components fall back to translucent CSS glass with a blur and a rim. Custom shapes that use useRefraction without dome bend the live page in Chromium only.
 
 ## Questions
 ${FAQS.map(f => `### ${f.question}\n${f.answer}`).join('\n\n')}
@@ -103,7 +107,7 @@ export const LLMS_TXT = `# Liquid Glass for the Web
 
 > Apple-inspired liquid glass components for React and Next.js by Zaki Sheriff, published by The Atom. The npm package is @zakisheriff/liquid-glass (version ${PACKAGE_VERSION}). Open source under the MIT license, ${PERFORMANCE.js} of JavaScript and ${PERFORMANCE.css} of CSS gzipped, with no runtime dependencies.
 
-Install with \`npm i @zakisheriff/liquid-glass\` and import \`@zakisheriff/liquid-glass/styles.css\` once. Components: ${COMPONENTS.map(c => c.name).join(', ')}. This is an independent web UI library, not an Apple product. Chromium refracts the live backdrop with SVG displacement; Safari and Firefox use translucent material and magnified live copies inside lenses. React and React DOM 17 or later are required.
+Install with \`npm i @zakisheriff/liquid-glass\` and import \`@zakisheriff/liquid-glass/styles.css\` once. Components: ${COMPONENTS.map(c => c.name).join(', ')}. This is an independent web UI library, not an Apple product. Every component is drawn with WebGL2, so the glass bends what is behind it in Chrome and Safari alike; Firefox uses the same path but is not yet tested. React and React DOM 17 or later are required.
 
 ## Documentation
 

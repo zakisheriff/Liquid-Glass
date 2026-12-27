@@ -2,17 +2,25 @@
 
 import { useState, type ReactNode } from 'react';
 import {
+  GlassActionSheet,
   GlassAgentTabBar,
   GlassAlert,
   GlassButton,
   GlassCard,
+  GlassDatePicker,
+  GlassEditMenu,
   GlassInput,
   GlassMenu,
   GlassNav,
   GlassSegmented,
+  GlassSelect,
   GlassSheet,
   GlassSlider,
+  GlassSpinner,
   GlassSwitch,
+  GlassTabDock,
+  GlassTimePicker,
+  GlassToolbar,
 } from '@zakisheriff/liquid-glass';
 import { AGENT_TABS } from './AgentDemo';
 import { PreviewThemeToggle, usePreviewMode } from './PreviewTheme';
@@ -161,6 +169,64 @@ function Alert({ kind }: { kind: 'delete' | 'message' | 'choices' }) {
   );
 }
 
+function Dock() {
+  const [tab, setTab] = useState(0);
+  return <GlassTabDock style={{ width: 'min(360px, 100%)' }} items={TABS.slice(0, 3)} activeIndex={tab} onChange={setTab} searchIcon={<Search size={22} />} aria-label="Sections" />;
+}
+
+function Toolbar() {
+  const [liked, setLiked] = useState(false);
+  return (
+    <GlassToolbar
+      aria-label="Photo"
+      items={[
+        { label: 'Love', icon: liked ? <HeartFill size={20} /> : <Heart size={20} />, active: liked, onSelect: () => setLiked(!liked) },
+        { label: 'Share', icon: <Share size={20} /> },
+        { label: 'More', icon: <Ellipsis size={20} /> },
+      ]}
+    />
+  );
+}
+
+const CITIES = ['Colombo', 'Kandy', 'Galle', 'Jaffna'];
+const CURRENCIES = [{ value: 'usd', label: 'US Dollar' }, { value: 'eur', label: 'Euro' }, { value: 'jpy', label: 'Yen', disabled: true }];
+
+function Select({ blank = false }: { blank?: boolean }) {
+  const [value, setValue] = useState(blank ? '' : CITIES[0]);
+  if (blank) return <GlassSelect aria-label="Currency" placeholder="Currency" options={CURRENCIES} value={value} onChange={setValue} />;
+  return <GlassSelect aria-label="City" options={CITIES} value={value} onChange={setValue} />;
+}
+
+function EditMenu() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <GlassEditMenu open={open} onClose={() => setOpen(false)} items={['Copy', 'Look Up', 'Translate', 'Search Web', 'Share'].map((label) => ({ label }))} />
+      {!open && <GlassButton onClick={() => setOpen(true)}>Show Menu</GlassButton>}
+    </>
+  );
+}
+
+function DatePicker({ limited = false }: { limited?: boolean }) {
+  const [date, setDate] = useState(() => (limited ? new Date(2027, 0, 15) : new Date()));
+  if (limited) return <GlassDatePicker value={date} onChange={setDate} min={new Date(2027, 0, 1)} max={new Date(2027, 11, 31)} locale="en-GB" weekStart={1} />;
+  return <GlassDatePicker value={date} onChange={setDate} />;
+}
+
+function TimePicker({ full = false }: { full?: boolean }) {
+  const [time, setTime] = useState(full ? '18:30' : '09:41');
+  return <GlassTimePicker hour12={!full} minuteStep={full ? 5 : 1} value={time} onChange={setTime} />;
+}
+
+function SavingButton() {
+  const [saving, setSaving] = useState(false);
+  return (
+    <GlassButton variant="filled" disabled={saving} icon={saving ? <GlassSpinner size="sm" aria-hidden="true" /> : undefined} onClick={() => { setSaving(true); window.setTimeout(() => setSaving(false), 1800); }}>
+      {saving ? 'Saving…' : 'Save'}
+    </GlassButton>
+  );
+}
+
 /** Live versions of each docs example, keyed by guide id and example title. */
 const PREVIEWS: Record<string, () => ReactNode> = {
   'button:Variants': () => <Buttons />,
@@ -208,9 +274,10 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   'input:Search': () => <Inputs kind="search" />,
   'input:Text field with a label': () => <Inputs kind="label" />,
   'input:Custom icon and clear behaviour': () => <Inputs kind="icon" />,
-  'card:Regular and clear': () => <>
+  'card:Regular, clear and control': () => <>
     <GlassCard className="docs__preview-card">Frosted panel</GlassCard>
     <GlassCard className="docs__preview-card" variant="clear">See-through panel</GlassCard>
+    <GlassCard className="docs__preview-card" variant="control" interactive>Press and drag me</GlassCard>
   </>,
   'card:Spacing, corners and tint': () => (
     <GlassCard className="docs__preview-card" padding="20px" radius="32px" tint="rgb(255 55 95 / 0.18)">
@@ -225,6 +292,28 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   'alert:Ask before deleting': () => <Alert kind="delete" />,
   'alert:A message with one button': () => <Alert kind="message" />,
   'alert:More choices': () => <Alert kind="choices" />,
+  'tab-dock:Tabs and search': () => <Dock />,
+  'toolbar:Icon buttons': () => <Toolbar />,
+  'toolbar:Text and sizes': () => <>
+    <GlassToolbar aria-label="Edit" items={[{ label: 'Undo' }, { label: 'Redo' }]} />
+    <GlassToolbar size="lg" aria-label="Add" items={[{ label: 'Add', icon: <Plus size={22} /> }]} />
+  </>,
+  'select:Pick one': () => <Select />,
+  'select:Values, labels and a placeholder': () => <Select blank />,
+  'edit-menu:Actions for selected text': () => <EditMenu />,
+  'action-sheet:Choices from a button': () => (
+    <GlassActionSheet message="Your changes will be lost." actions={[{ label: 'Discard Changes', role: 'destructive' }, { label: 'Save Draft' }]}>Close Draft</GlassActionSheet>
+  ),
+  'date-picker:Pick a day': () => <DatePicker />,
+  'date-picker:Limits and language': () => <DatePicker limited />,
+  'time-picker:Hours and minutes': () => <TimePicker />,
+  'time-picker:24-hour, in steps': () => <TimePicker full />,
+  'spinner:Sizes': () => <>
+    <GlassSpinner size="sm" aria-label="Small spinner" />
+    <GlassSpinner aria-label="Medium spinner" />
+    <GlassSpinner size="lg" aria-label="Large spinner" />
+  </>,
+  'spinner:Inside a button': () => <SavingButton />,
 };
 
 /** The example running live over a wallpaper, above its code. */
@@ -232,9 +321,9 @@ export function DocsPreview({ guide, example }: { guide: string; example: string
   const [mode, setMode] = usePreviewMode();
   const render = PREVIEWS[`${guide}:${example}`];
   if (!render) return null;
-  const tall = guide === 'sheet' || guide === 'menu';
+  const tall = ['sheet', 'menu', 'select', 'date-picker', 'time-picker', 'action-sheet'].includes(guide);
   return (
-    <div className="docs__preview preview-scope" data-theme={mode} data-tall={tall ? '' : undefined} aria-label={`Live example: ${example}`}>
+    <div className="docs__preview preview-scope" data-theme={mode} data-tall={tall ? (guide === 'date-picker' ? 'calendar' : guide === 'action-sheet' ? 'up' : '') : undefined} aria-label={`Live example: ${example}`}>
       <PreviewThemeToggle label={example} mode={mode} onChange={setMode} />
       {render()}
     </div>
