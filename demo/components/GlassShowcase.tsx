@@ -287,7 +287,7 @@ import { GlassDatePicker } from '@zakisheriff/liquid-glass';
 import '@zakisheriff/liquid-glass/styles.css';
 
 export function EventDate() {
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(() => new Date(2027, 0, 15));
   return <GlassDatePicker value={date} onChange={setDate} />;
 }`,
   },

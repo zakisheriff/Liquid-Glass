@@ -22,6 +22,7 @@ import {
   GlassTimePicker,
   GlassToolbar,
 } from '@zakisheriff/liquid-glass';
+import { useToday } from './useToday';
 import { AGENT_TABS } from './AgentDemo';
 import { PreviewThemeToggle, usePreviewMode } from './PreviewTheme';
 import { Bookmark, Check, Close, Compass, Copy, Ellipsis, Heart, HeartFill, Menu, Mic, Moon, Note, Plus, Search, Share, Star, Sun } from './icons';
@@ -208,8 +209,9 @@ function EditMenu() {
 }
 
 function DatePicker({ limited = false }: { limited?: boolean }) {
-  const [date, setDate] = useState(() => (limited ? new Date(2027, 0, 15) : new Date()));
-  if (limited) return <GlassDatePicker value={date} onChange={setDate} min={new Date(2027, 0, 1)} max={new Date(2027, 11, 31)} locale="en-GB" weekStart={1} />;
+  const [date, setDate] = useToday();
+  const [bounded, setBounded] = useState(() => new Date(2027, 0, 15));
+  if (limited) return <GlassDatePicker value={bounded} onChange={setBounded} min={new Date(2027, 0, 1)} max={new Date(2027, 11, 31)} locale="en-GB" weekStart={1} />;
   return <GlassDatePicker value={date} onChange={setDate} />;
 }
 

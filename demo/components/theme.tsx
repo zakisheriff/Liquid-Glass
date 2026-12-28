@@ -17,20 +17,36 @@ export function flipTheme(apply: () => void, root: Element = document.documentEl
   requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-theme-flip')));
 }
 
+function paint(theme: Theme) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+  document.getElementById('theme-color')?.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff');
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, set] = useState<Theme>('light');
 
   useEffect(() => {
-    const current = document.documentElement.dataset.theme;
-    if (current === 'dark' || current === 'light') set(current);
+    const root = document.documentElement;
+    // Set before first paint by the script in layout.tsx. If React had to redraw
+    // the page it is gone, and the glass would follow the system on its own.
+    if (!root.dataset.theme) {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem('lg-theme');
+      } catch {
+        /* private mode */
+      }
+      const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      paint(dark ? 'dark' : 'light');
+    }
+    set(root.dataset.theme === 'dark' ? 'dark' : 'light');
   }, []);
 
   const setTheme = useCallback((next: Theme) => flipTheme(() => {
     set(next);
-    const root = document.documentElement;
-    root.dataset.theme = next;
-    root.style.colorScheme = next;
-    document.getElementById('theme-color')?.setAttribute('content', next === 'dark' ? '#000000' : '#ffffff');
+    paint(next);
     try {
       localStorage.setItem('lg-theme', next);
     } catch {

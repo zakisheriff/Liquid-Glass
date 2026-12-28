@@ -10,6 +10,7 @@ import {
   GlassTimePicker,
   GlassToolbar,
 } from '@zakisheriff/liquid-glass';
+import { useToday } from './useToday';
 import { Adjust, Heart, HeartFill, Share, Ellipsis } from './icons';
 import { Back, Info, SCENES, SCENE_NAMES, Scene, Tick, Trash } from './scenery';
 
@@ -109,7 +110,7 @@ export function ActionSheetDemo() {
 }
 
 export function DatePickerDemo() {
-  const [date, setDate] = useState(() => new Date());
+  const [date, setDate] = useToday();
   return <GlassDatePicker value={date} onChange={setDate} size="lg" />;
 }
 

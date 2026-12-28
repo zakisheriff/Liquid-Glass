@@ -610,11 +610,11 @@ const [open, setOpen] = useState(true);
     name: 'GlassDatePicker',
     id: 'date-picker',
     title: 'Date Picker',
-    summary: 'A button showing the date that opens a glass calendar. Tap the month to spin straight to another month and year.',
+    summary: 'A button showing the date that opens a glass calendar. Tap the month to spin straight to another month and year. In Next.js, start from a fixed date and set today’s in `useEffect`, so the server and the browser agree.',
     examples: [
       { title: 'Pick a day', code: `import { GlassDatePicker } from '@zakisheriff/liquid-glass';
 
-const [date, setDate] = useState(new Date());
+const [date, setDate] = useState(() => new Date(2027, 0, 15));
 <GlassDatePicker value={date} onChange={setDate} />` },
       { title: 'Limits and language', code: `{/* Weeks start on Monday, and only 2027 can be picked */}
 <GlassDatePicker

@@ -855,14 +855,14 @@ Also accepts every `GlassButton` prop except `onClick`, such as `size`, `variant
 
 ### Date Picker · `GlassDatePicker`
 
-A button showing the date that opens a glass calendar. Tap the month to spin straight to another month and year.
+A button showing the date that opens a glass calendar. Tap the month to spin straight to another month and year. In Next.js, start from a fixed date and set today’s in `useEffect`, so the server and the browser agree.
 
 **Pick a day**
 
 ```tsx
 import { GlassDatePicker } from '@zakisheriff/liquid-glass';
 
-const [date, setDate] = useState(new Date());
+const [date, setDate] = useState(() => new Date(2027, 0, 15));
 <GlassDatePicker value={date} onChange={setDate} />
 ```
 
