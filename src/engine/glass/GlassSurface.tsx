@@ -35,6 +35,8 @@ export interface GlassGroupProps extends GlassMaterialProps, HTMLAttributes<HTML
   children?: ReactNode;
   backdrop?: RefObject<HTMLElement | null>;
   merge?: number;
+  /** Where the glass is about to grow to, from the group's top left corner. One picture of the page then lasts all the way. */
+  room?: Box | null;
   showFps?: boolean;
 }
 
@@ -66,6 +68,8 @@ export interface GlassLensProps {
   inset?: number;
   tint?: string;
   vibrant?: boolean;
+  /** Set to true to have the next change of `value` lift the lens, as a tap on it does. */
+  lifts?: { current: boolean };
   onChange?: (value: number) => void;
 }
 
@@ -292,6 +296,8 @@ interface Fade {
 interface Plate {
   fade: Fade | null;
   churn: number;
+  /** When the picture was taken. */
+  shotAt: number;
   canvas: HTMLCanvasElement | null;
   sharp: WebGLTexture | null;
   half: Target | null;
@@ -393,6 +399,7 @@ interface LensSettings {
   tint: string;
   vibrant: boolean;
   filled: boolean;
+  lifts?: { current: boolean };
   onChange?: (value: number) => void;
 }
 
@@ -538,6 +545,7 @@ interface Sheet {
   pieces: Set<Piece>;
   bodies: Piece[];
   material: () => Look;
+  room?: () => Box | null | undefined;
   look: Look;
   light: Spring;
   plate: Plate;
@@ -4177,6 +4185,8 @@ const engine = {
   retire: undefined as ReturnType<typeof setTimeout> | undefined,
   resting: false,
   spent: 0,
+  /** When glass last changed its size, place or shape. */
+  movedAt: -1e4,
   pace: { gaps: [], level: 0, start: 0, hold: 0, retry: 0, wait: 1500, stuck: 0, rising: false } as Pace,
   steady: false,
   due: 0,
@@ -4287,11 +4297,16 @@ const regionOf = ({ map, body }: Sheet): Box => {
   return { x: map.x + m[0] * cx + m[2] * cy - w / 2, y: map.y + m[1] * cx + m[3] * cy - h / 2, w, h };
 };
 
-const matters = ({ root, sheets }: Page, node: Element) => {
+const matters = ({ root, sheets, marks }: Page, node: Element) => {
   const all = [...sheets];
   if (all.some(({ plate }) => plate.list?.some(item => node.contains(item.node)))) return true;
   if (isGlassOnly(node)) return false;
-  const above = all.filter(sheet => sheet.visible && sheet.body && !sheet.host.contains(node));
+  // What is inside a piece of glass shows only through glass that lies above it.
+  const own = all.filter(({ host }) => host.contains(node)).map(sheet => marks.get(sheet) ?? -1);
+  const floor = own.length ? Math.max(...own) : -1;
+  const above = all.filter(
+    sheet => sheet.visible && sheet.body && !sheet.host.contains(node) && (marks.get(sheet) ?? Infinity) > floor
+  );
   if (!above.length) return false;
   const { left, top, width: w, height: h } = node.getBoundingClientRect();
   const origin = root.getBoundingClientRect();
@@ -4420,9 +4435,16 @@ const openPage = (root: HTMLElement) => {
     page.moving = true;
     wake();
   };
-  const onHover = ({ target, relatedTarget }: PointerEvent) => {
+  const onHover = ({ target, relatedTarget, pointerType }: PointerEvent) => {
     const from = relatedTarget as Element | null;
     const to = target as Element;
+    // Every tap of a finger comes from nowhere, which is no reason to take the
+    // whole page anew: look at what was tapped, and at the rest once it is calm.
+    if (!from && pointerType === 'touch') {
+      notice(page, [to], { hover: true });
+      page.doubt = true;
+      return;
+    }
     const topmost = (node: Element, other: Element | null) => {
       let top = node;
       while (top !== root && top.parentElement && !top.parentElement.contains(other)) top = top.parentElement;
@@ -4508,7 +4530,7 @@ const scan = (page: Page, now: number) => {
   }
   const near = shown.map(sheet => overlap(grow(regionOf(sheet), 60), sheet.root));
   if (near.every(area => page.scanned.some(known => holds(known, area)))) {
-    if (!page.stale && !(page.doubt && now > page.seen + 400)) return;
+    if (!page.stale && !(page.doubt && now > page.seen + 400 && !isMoving())) return;
     if (now < page.next || isPaced()) {
       wake();
       return;
@@ -4920,6 +4942,15 @@ const tunePace = (now: number, gap: number) => {
 
 const isResting = () => engine.resting || isPaced();
 
+/**
+ * How long a picture of something that never stops moving (a canvas, a video) is
+ * kept, in ms. While glass itself moves, what is behind it may lag a little more.
+ */
+const LIVE = { still: 40, moving: 160 };
+const isMoving = () => performance.now() - engine.movedAt < 120;
+const canWait = ({ shotAt }: Plate) =>
+  isResting() || isSpent() || performance.now() - shotAt < (isMoving() ? LIVE.moving : LIVE.still);
+
 const faded = (item: Item, alpha: number): Item => {
   const { state } = item;
   const effect: Effect = { ...PLAIN, alpha, active: true };
@@ -4986,7 +5017,7 @@ const refreshPlate = (sheet: Sheet, stage: Stage) => {
   const zoom = clamp(sheet.material().zoom, 1, 1.6);
   const settled = beneath.every(other => plate.lower.get(other) === other.drawn);
   const same = plate.zoom === zoom && plate.dpr === engine.dpr && plate.cut === cutout;
-  const usable = !overdue.has(plate) && plate.sharp && same && (!plate.live || isResting()) && plate.area && holds(plate.area, wanted);
+  const usable = !overdue.has(plate) && plate.sharp && same && (!plate.live || canWait(plate)) && plate.area && holds(plate.area, wanted);
   if (usable && (plate.version === page.version || isSame(page, plate.list, itemsIn(plate.area!)))) {
     plate.version = page.version;
     if (settled) {
@@ -5004,8 +5035,8 @@ const refreshPlate = (sheet: Sheet, stage: Stage) => {
   overdue.delete(plate);
   plate.churn++;
   const snap = (value: number) => Math.floor(value * engine.dpr) / engine.dpr;
-  const areaAround = (margin: number, tall = 0) => {
-    const { x: left, y: over, w: across, h: down } = grow(wanted, margin);
+  const areaAround = (margin: number, tall = 0, home = wanted) => {
+    const { x: left, y: over, w: across, h: down } = grow(home, margin);
     const wider = overlap({ x: left, y: over - tall, w: across, h: down + tall * 2 }, sheet.root);
     const x = snap(wider.x + corner.x) - corner.x;
     const y = snap(wider.y + corner.y) - corner.y;
@@ -5016,7 +5047,9 @@ const refreshPlate = (sheet: Sheet, stage: Stage) => {
   // Glass pinned to the screen slides over the page as it scrolls. One
   // taller picture lasts it many frames, where a close one was taken anew on each.
   const pinned = moved && isPinned(sheet.host);
-  const area = pinned ? areaAround(8, 440) : moved && plate.churn < 3 && !itemsIn(roomy).some(item => item.sealed) ? roomy : areaAround(8);
+  const room = sheet.room?.();
+  const ahead = room && join(wanted, grow({ ...room, x: room.x + sheet.map.x, y: room.y + sheet.map.y }, reach));
+  const area = ahead ? areaAround(8, 0, ahead) : pinned ? areaAround(8, 440) : moved && plate.churn < 3 && !itemsIn(roomy).some(item => item.sealed) ? roomy : areaAround(8);
   const list = itemsIn(area);
   // Behind frost there is no fine detail to see, so its picture needs none.
   const fine = sheet.look.frost >= 8 && zoom === 1 && !lensesOf(sheet).length ? Math.min(engine.dpr, 1) : engine.dpr * zoom;
@@ -5024,7 +5057,8 @@ const refreshPlate = (sheet: Sheet, stage: Stage) => {
   const began = performance.now();
   sheet.blind = list.some(item => item.sealed) || !copyPage(sheet, list, area, scale);
   spend(performance.now() - began);
-  if (plate.live) engine.spent += performance.now() - began;
+  plate.shotAt = performance.now();
+  if (plate.live) engine.spent += plate.shotAt - began;
   plate.version = page.version;
   if (sheet.blind) {
     stage.release(plate);
@@ -5255,6 +5289,7 @@ const drawSheet = (sheet: Sheet, stage: Stage, now: number) => {
   let renewed = false;
   const scale = scaleOf(sheet);
   const changed = sign.join() !== sheet.sign.join() || sheet.scale !== scale;
+  if (changed) engine.movedAt = performance.now();
   const paced = live && PACES[engine.pace.level] > 1;
   if (refreshed && paced && !changed) sheet.owed = true;
   else if (refreshed || changed || sheet.owed) {
@@ -5532,8 +5567,9 @@ const createSheet = ({
   root,
   shaped,
   material,
+  room,
   onPlain
-}: Pick<Sheet, 'host' | 'canvas' | 'pieces' | 'shaped' | 'material' | 'onPlain'> & { root: HTMLElement }) => {
+}: Pick<Sheet, 'host' | 'canvas' | 'pieces' | 'shaped' | 'material' | 'room' | 'onPlain'> & { root: HTMLElement }) => {
   if (!engine.failed) engine.stage ??= openStage();
   if (!engine.stage) engine.failed = true;
   else if (!engine.stop) start();
@@ -5545,6 +5581,7 @@ const createSheet = ({
     page,
     shaped,
     material,
+    room,
     onPlain,
     ctx: canvas.getContext('2d')!,
     bodies: [],
@@ -5568,7 +5605,8 @@ const createSheet = ({
       misty: false,
       version: -1,
       fade: null,
-      churn: 0
+      churn: 0,
+      shotAt: -1e4
     },
     panes: [],
     outline: null,
@@ -6542,8 +6580,15 @@ const heedValue = (piece: Piece, lens: Lens) => {
   }
   m.index = clamp(Math.round(value), 0, Math.max(lens.spots.length - 1, 0));
   m.asked = m.index;
+  const resting = isRested(m);
   aim(m.w, sizeOf(lens, m.index, m.lifted)[0], bounce);
   settleLens(lens);
+  // Asked to by a tap that never touched the glass: move as if it had.
+  if (!lens.settings().lifts?.current) return;
+  lens.settings().lifts!.current = false;
+  if (resting) m.beatAt = m.clock;
+  raise(lens);
+  Object.assign(m, { leaving: true, leftAt: m.clock, close: true });
 };
 
 const fitLens = (piece: Piece, lens: Lens) => {
@@ -6685,17 +6730,20 @@ interface GlassCanvasProps {
   hostRef: RefObject<HTMLDivElement | null>;
   pieces: Set<Piece>;
   look: Look;
+  room?: Box | null;
   backdrop?: RefObject<HTMLElement | null>;
   shape?: string;
   showFps: boolean;
 }
 
-const GlassCanvas = ({ hostRef, pieces, look, backdrop, shape, showFps }: GlassCanvasProps) => {
+const GlassCanvas = ({ hostRef, pieces, look, room, backdrop, shape, showFps }: GlassCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sheetRef = useRef<Sheet | null>(null);
   const tracedRef = useRef<{ url: string; outline: Outline | null; flat?: boolean } | null>(null);
   const lookRef = useRef(look);
   lookRef.current = look;
+  const roomRef = useRef(room);
+  roomRef.current = room;
 
   useEffect(
     () => () => {
@@ -6716,6 +6764,7 @@ const GlassCanvas = ({ hostRef, pieces, look, backdrop, shape, showFps }: GlassC
       root,
       shaped: Boolean(shape),
       material: () => lookRef.current,
+      room: () => roomRef.current,
       onPlain: piece => {
         const { content, bared, settings } = piece;
         content.style.opacity = '';
@@ -6776,6 +6825,7 @@ export const GlassGroup = forwardRef<HTMLDivElement, GlassGroupProps>(
       children,
       backdrop,
       merge = 16,
+      room,
       refraction = 1,
       depth = 20,
       zoom = 1,
@@ -6805,6 +6855,7 @@ export const GlassGroup = forwardRef<HTMLDivElement, GlassGroupProps>(
           hostRef={hostRef}
           pieces={pieces}
           look={{ ...material, followPointer, merge, cutout: false }}
+          room={room}
           backdrop={backdrop}
           showFps={showFps}
         />
@@ -6935,6 +6986,7 @@ export const GlassLens = ({
   inset = 0,
   tint = 'auto',
   vibrant = false,
+  lifts,
   onChange
 }: GlassLensProps) => {
   const holder = useContext(Holder);
@@ -6942,7 +6994,7 @@ export const GlassLens = ({
   const faceRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const filled = Children.toArray(children).length > 0;
-  const settings = { control, value, width, height, inset, tint, vibrant, filled, onChange };
+  const settings = { control, value, width, height, inset, tint, vibrant, filled, lifts, onChange };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 

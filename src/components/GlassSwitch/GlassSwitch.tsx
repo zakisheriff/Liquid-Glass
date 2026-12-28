@@ -28,6 +28,8 @@ export const GlassSwitch = React.forwardRef<HTMLButtonElement, GlassSwitchProps>
     told.current = checked;
     /** The finger is on the knob's glass, which answers for itself. */
     const touched = useRef(false);
+    /** Has the knob lift for a change it didn't make itself. */
+    const lifts = useRef(false);
 
     const set = (next: boolean) => {
       if (disabled || next === told.current) return;
@@ -55,13 +57,17 @@ export const GlassSwitch = React.forwardRef<HTMLButtonElement, GlassSwitchProps>
         }}
         onClick={(event) => {
           onClick?.(event);
-          // Keys, assistive tech and a click on the switch's own <label>.
-          if (!touched.current || !event.detail) set(!checked);
+          // Keys, assistive tech, a click on the switch's own <label>, and a
+          // tap just beside it, which phones turn into a click on it.
+          if (touched.current && event.detail) return;
+          lifts.current = true;
+          setTimeout(() => (lifts.current = false), 300);
+          set(!checked);
         }}
       >
         <GlassSurface bare width={63} height={28} borderRadius={14} refraction={Math.max(1, Math.min(10, intensity)) / 5}>
           <span className="lg-switch__track" />
-          <GlassLens control="switch" inset={2} value={checked ? 1 : 0} onChange={(value) => set(value === 1)} />
+          <GlassLens control="switch" inset={2} value={checked ? 1 : 0} lifts={lifts} onChange={(value) => set(value === 1)} />
         </GlassSurface>
       </button>
     );

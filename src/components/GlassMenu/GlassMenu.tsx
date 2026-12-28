@@ -59,10 +59,27 @@ const HOLD = 110;
 const SLOP = 10;
 const GLIDE = springFrom(0.22, 0.9);
 
+/**
+ * How far the line of text an element sits on is above its bottom edge. The
+ * button leaves the flow as it pours, and what is below must not move for it.
+ */
+const baselineOf = (node: HTMLElement) => {
+  const parent = node.parentElement;
+  if (!parent || /flex|grid/.test(getComputedStyle(parent).display)) return 0;
+  const probe = document.createElement('span');
+  probe.style.cssText = 'display:inline-block;width:0;height:0';
+  node.after(probe);
+  const above = node.getBoundingClientRect().bottom - probe.getBoundingClientRect().bottom;
+  probe.remove();
+  return above;
+};
+
 /** Listens to a number without rendering whatever is around it. */
 type Tell = React.MutableRefObject<(value: number) => void>;
 
-const Melted = ({ tell, children, ...rest }: { tell: Tell; children: React.ReactNode; className?: string }) => {
+type Room = { x: number; y: number; w: number; h: number };
+
+const Melted = ({ tell, children, ...rest }: { tell: Tell; children: React.ReactNode; className?: string; room: Room | null }) => {
   const [merge, setMerge] = useState(0);
   tell.current = setMerge;
   return <GlassGroup {...rest} merge={merge}>{children}</GlassGroup>;
@@ -111,6 +128,8 @@ export const GlassMenu: React.FC<GlassMenuProps> = ({
   const lightRef = useRef<HTMLSpanElement>(null);
   const melt = useRef<Melt | null>(null);
   const sizes = useRef<MeltSizes | null>(null);
+  const baseline = useRef(0);
+  const [room, setRoom] = useState<Room | null>(null);
   const blend: Tell = useRef(() => {});
   const corner: Tell = useRef(() => {});
   const press = useRef<{ id: number; x: number; y: number; moved: boolean; row: boolean } | null>(null);
@@ -123,6 +142,7 @@ export const GlassMenu: React.FC<GlassMenuProps> = ({
     if (!mounted) {
       const box = triggerRef.current!.getBoundingClientRect();
       const wide = triggerRef.current!.offsetWidth;
+      baseline.current = baselineOf(anchorRef.current!);
       // Grows from the other edge when this one would run off the screen.
       const right = box.left + width <= window.innerWidth - 8;
       const left = box.right - width >= 8;
@@ -159,6 +179,8 @@ export const GlassMenu: React.FC<GlassMenuProps> = ({
     const anchor = anchorRef.current!;
     anchor.style.width = `${size.wide}px`;
     anchor.style.height = `${size.tall}px`;
+    anchor.style.verticalAlign = `${-baseline.current}px`;
+    setRoom({ x: size.left, y: 0, w: size.menu, h: size.deep });
     const made = createMelt({
       button: dropRef.current!,
       face: faceRef.current!,
@@ -184,7 +206,8 @@ export const GlassMenu: React.FC<GlassMenuProps> = ({
       melt.current = null;
       // Back in the flow, at its own size.
       for (const part of parts) part.removeAttribute('style');
-      anchor.style.width = anchor.style.height = '';
+      anchor.style.width = anchor.style.height = anchor.style.verticalAlign = '';
+      setRoom(null);
       setCovered(false);
       setSpent(false);
     };
@@ -361,7 +384,7 @@ export const GlassMenu: React.FC<GlassMenuProps> = ({
 
   return (
     <span ref={anchorRef} className={['lg-menu-anchor', className].filter(Boolean).join(' ')} data-pouring={mounted ? '' : undefined}>
-      <Melted tell={blend} className="lg-menu-group">
+      <Melted tell={blend} room={room} className="lg-menu-group">
         <div ref={dropRef} className="lg-menu-drop">
           <GlassSurface width="100%" height="100%" borderRadius={tall / 2} adaptive={false} intro={false} bare={covered}>
             <button
