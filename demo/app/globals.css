@@ -2006,6 +2006,22 @@ html[data-morph] .hero__title-text[data-docked] {
   -webkit-user-select: none;
 }
 
+.tile,
+.lens-demo,
+.playground,
+.docs__preview {
+  /* These are things to press and hold: a finger resting on one must not
+     select it. Code and fields keep their text. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:is(.tile, .lens-demo, .playground, .docs__preview) :is(pre:not(.code-panel__lines), code, input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .tile__options {
   display: flex;
   flex-wrap: wrap;
